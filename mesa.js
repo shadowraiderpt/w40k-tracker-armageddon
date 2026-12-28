@@ -1123,7 +1123,9 @@ const givesCp = u => u.datasheetNames.some(n => (findDatasheet(library, n) || {}
 const cpText = u => givesCp(u) ? " (+1 CP por ronda)" : "";
 // Quantas miniaturas pôr na mesa: "12 miniaturas: 11 Neurogaunts e 1 Neurotyrant".
 function sizeText(u) {
-  const n = u.groups.reduce((s, g) => s + g.initialCount, 0), parts = u.groups.slice().sort((a, b) => b.initialCount - a.initialCount).map(g => g.initialCount + " " + short(g.datasheetName));
+  const n = u.groups.reduce((s, g) => s + g.initialCount, 0), big = u.groups.reduce((a, b) => b.initialCount > a.initialCount ? b : a);
+  const own = g => g === big ? 2 : g.datasheetName === big.datasheetName ? 1 : 0; // esquadrão, o chefe dele e só depois os líderes
+  const parts = u.groups.slice().sort((a, b) => own(b) - own(a)).map(g => g.initialCount + " " + short(g.label));
   return n + (n === 1 ? " miniatura" : " miniaturas") + (parts.length > 1 ? ": " + parts.slice(0, -1).join(", ") + " e " + parts[parts.length - 1] : "");
 }
 function setupView() {

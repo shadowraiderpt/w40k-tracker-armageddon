@@ -328,6 +328,8 @@ test("Preparar o jogo: cada unidade diz quantas miniaturas tem, com o líder à 
   win.loadArmy(a, "playerA"); win.render(); const t = text(win);
   ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "10 miniaturas", "3 miniaturas", "5 miniaturas"].forEach(x => assert(t.includes(x), x));
   assert(/(^|\D)1 miniatura(?!s)/.test(t), "Psychophage");
+  win.loadArmy(win.eval("EXERCITOS").find(x => x.size === "Rápido" && x.faction === "Orks"), "playerA"); win.render();
+  assert(text(win).includes("12 miniaturas: 9 Boyz, 1 Boss Nob, 1 Warboss e 1 Painboy"), "o Nob conta à parte");
 });
 
 test("Palavras das armas: todas as que existem nas fichas têm explicação", () => {
