@@ -270,4 +270,22 @@ test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e nã
   assertEqual(win.__state.setup.playerB.units.length, 4); click(win, /^Começa/); assert(mesa(win).started);
 });
 
+test("Ajuda: todos os passos têm texto e o ? abre o do passo certo", () => {
+  const { win } = game(squads);
+  const ids = win.eval("STEPS.map(s => s.id).join()").split(",");
+  ids.forEach(id => assert(win.eval("(AJUDA['" + id + "'] || []).length") > 0, "sem ajuda: " + id));
+  assertEqual(win.eval("Object.keys(AJUDA).length"), ids.length);
+  goto(win, "shoot"); click(win, /^\?$/);
+  assert(/quantos FALHARAM/.test(win.document.querySelector(".over").textContent));
+  click(win, /^Fechar$/); assert(!win.document.querySelector(".over"));
+});
+
+test("Warlord: o botão diz o que dá, e a app avisa quando falta escolher", () => {
+  const win = loadApp({ page: "mesa.html" });
+  add(win, "playerA", "Intercessor Squad", { leader: "Captain with Relic Shield" }); add(win, "playerB", "Boyz"); win.render();
+  assert(/Falta escolher o Warlord/.test(text(win)));
+  click(win, /^Escolher como Warlord \(\+1 CP por ronda\)$/);
+  assert(!/Falta escolher o Warlord/.test(text(win))); assert(/É o Warlord \(\+1 CP por ronda\)/.test(text(win)));
+});
+
 run();

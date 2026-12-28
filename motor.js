@@ -224,6 +224,48 @@ const RAW_UNITS = {
         {"name":"Multi-busta Launcha","keywords":["IGNORES COVER","LETHAL HITS"],"range":"24\"","A":6,"BS":"5+","S":10,"AP":-2,"D":3}
       ],
       "melee_weapons":[{"name":"Stompy Feet","range":"Melee","A":4,"WS":"3+","S":6,"AP":-1,"D":1}],
+      "defaultCount":1},
+    {"name":"Nazdreg","points":175,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","warlordCp":"Da Boss","keywords":["INFANTRY","CHARACTER","EPIC HERO","MEGA ARMOUR","WARBOSS"],"stats":{"M":"5\"","T":7,"SV":"2+","InvSV":"5+","W":8,"LD":"6+","OC":1},
+      "abilities":["Core: Deep Strike, Leader (só de Meganobz)",
+        "Intimidating Motivation: 1x por ronda de batalha por exército, na tua Movement phase, no início ou fim do move desta unidade, escolhe 1 unidade ORKS amiga a 6\": deixa de estar battle-shocked e fica riled up até ao início do teu próximo turno",
+        "Nazdreg's Know-wotz: a unidade tem Deep Strike e os ataques ranged dela têm [IGNORES COVER]",
+        "Supreme Kunnin': 1x por fase por exército, na Movement phase do adversário, quando uma unidade inimiga acaba um move a 8\" desta, se não estiver engaged pode fazer um normal move até D6\" (até 5\" se estiver riled up)"],
+      "ranged_weapons":[
+        {"name":"Kustom Blasta X - Gatler","profileOf":"Kustom Blasta X","keywords":["HAZARDOUS","IGNORES COVER"],"range":"24\"","A":6,"BS":"4+","S":9,"AP":-2,"D":3},
+        {"name":"Kustom Blasta X - Shoota","profileOf":"Kustom Blasta X","keywords":["IGNORES COVER","LETHAL HITS","RAPID FIRE 2"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":4,"BS":"4+","S":5,"AP":-1,"D":1},
+        {"name":"Kustom Blasta X - Skorcha","profileOf":"Kustom Blasta X","keywords":["BLAST 1","IGNORES COVER","TORRENT"],"range":"12\"","A":3,"BS":"N/A","S":5,"AP":-1,"D":1}
+      ],
+      "melee_weapons":[
+        {"name":"Moonchewa","keywords":["CLEAVE 1","TWIN-LINKED"],"range":"Melee","A":5,"WS":"2+","S":12,"AP":-2,"D":3},
+        {"name":"Kustom Blasta X (combate)","keywords":["CLEAVE 1","EXTRA ATTACKS"],"range":"Melee","A":6,"WS":"2+","S":5,"AP":-1,"D":1}
+      ],
+      "defaultCount":1, "leader_for":["Meganobz"]},
+    {"name":"Mek Gunz","points":55,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","pointsTiers":[{"upTo":2,"bySize":{"1":55,"2":110,"3":165}},{"from":3,"bySize":{"1":65,"2":120,"3":175}}],"keywords":["VEHICLE","FRAME","GROTS"],"stats":{"M":"5\"","T":6,"SV":"4+","InvSV":"6+","W":6,"LD":"8+","OC":2},
+      "abilities":["Madcap Artillery: na tua Shooting phase, depois de disparar, escolhe 1 unidade inimiga atingida. Até ao início do teu próximo turno: Smasha Gun, -2\" de Move; Bubblechukka, os alvos dela têm cobertura; Kustom Mega-kannon, -1 Ld; Traktor Kannon, não pode voar",
+        "Grot Crew: os 5 Grots são marcadores de wounds. Tira um por cada wound perdida; o canhão é a última"],
+      "ranged_weapons":[
+        {"name":"Smasha Gun","profileOf":"Canhão","keywords":["BLAST 1"],"range":"48\"","A":4,"BS":"4+","S":7,"AP":-3,"D":3,"wargear_note":"só o canhão que a miniatura tem"},
+        {"name":"Bubblechukka","profileOf":"Canhão","keywords":["BLAST 3","LETHAL HITS"],"range":"48\"","A":8,"BS":"4+","S":3,"AP":-3,"D":1,"wargear_note":"só o canhão que a miniatura tem"},
+        {"name":"Kustom Mega-kannon","profileOf":"Canhão","keywords":["BLAST 1","HAZARDOUS"],"range":"36\"","A":"D3+1","BS":"4+","S":12,"AP":-2,"D":4,"wargear_note":"só o canhão que a miniatura tem"},
+        {"name":"Traktor Kannon","profileOf":"Canhão","keywords":["ANTI-FLY 2+"],"range":"48\"","A":2,"BS":"4+","S":6,"AP":-2,"D":"D3+3","wargear_note":"só o canhão que a miniatura tem"}
+      ],
+      "melee_weapons":[{"name":"Scavenged Shivs","range":"Melee","A":5,"WS":"5+","S":2,"AP":0,"D":1}],
+      "defaultCount":1},
+    {"name":"Trukk","points":70,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","pointsTiers":[{"upTo":3,"bySize":{"1":70}},{"from":4,"bySize":{"1":80}}],"keywords":["VEHICLE","DEDICATED TRANSPORT","FRAME","SPEED FREEKS","TRANSPORT"],"stats":{"M":"12\"","T":8,"SV":"4+","InvSV":"6+","W":10,"LD":"7+","OC":2},
+      "abilities":["Core: Deadly Demise D3, Firing Deck 12",
+        "Transporte: leva até 12 modelos ORKS INFANTRY. Os de MEGA ARMOUR contam por 2; não leva JUMP PACK nem o Ghazghkull",
+        "Pilin' Out: na Movement phase do adversário, quando uma unidade inimiga acaba um move a 8\" deste modelo, quem vai lá dentro pode sair (rapid disembark, até 3\")"],
+      "deadlyDemise":"D3",
+      "ranged_weapons":[
+        {"name":"Dual Big Shoota","profileOf":"Arma do Trukk","keywords":["LETHAL HITS","RAPID FIRE 4"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"36\"","A":6,"BS":"5+","S":5,"AP":0,"D":1},
+        {"name":"Rokkit Launcha - Blasta","profileOf":"Arma do Trukk","keywords":["BLAST 2"],"range":"24\"","A":2,"BS":"5+","S":4,"AP":0,"D":1,"wargear_note":"em vez da Dual Big Shoota"},
+        {"name":"Rokkit Launcha - Busta","profileOf":"Arma do Trukk","range":"24\"","A":2,"BS":"5+","S":10,"AP":-2,"D":3,"wargear_note":"em vez da Dual Big Shoota"}
+      ],
+      "melee_weapons":[
+        {"name":"Spiked Ram","keywords":["CLEAVE 1"],"range":"Melee","A":3,"WS":"3+","S":6,"AP":0,"D":1},
+        {"name":"Grabbin' Klaw","profileOf":"Extra do Trukk","keywords":["EXTRA ATTACKS"],"range":"Melee","A":2,"WS":"3+","S":10,"AP":-2,"D":2,"wargear_note":"só se a miniatura tiver a garra"},
+        {"name":"Buzzsaw","profileOf":"Extra do Trukk","keywords":["CLEAVE 1","EXTRA ATTACKS"],"range":"Melee","A":2,"WS":"3+","S":6,"AP":-1,"D":2,"wargear_note":"só se a miniatura tiver a serra"}
+      ],
       "defaultCount":1}
   ],
   // Tyranids — adicionados via pedido do utilizador (fonte: wahapedia.ru,
@@ -826,7 +868,9 @@ const BOX_LIMITS = {
   "Intercessor Squad": 10, "Vanguard Veteran Squad with Jump Packs": 5,
   "Eradicator Squad with Heavy Bolters": 3, "Land Speeder": 1,
   "Warboss": 1, "Bigboss": 1, "Bannernob": 1, "Painboy": 1, "Weirdboy": 1,
-  "Boyz": 20, "Gretchin": 10, "Wartrakks": 1, "Big Mek Dakkarig": 1,
+  "Boyz": 20, "Gretchin": 20, "Wartrakks": 2, "Big Mek Dakkarig": 1,
+  // Orks do Micael; máximos dados pelo utilizador a 28/12/2026.
+  "Nazdreg": 1, "Mek Gunz": 2, "Trukk": 1,
   // Tyranids — miniaturas físicas que o utilizador possui (confirmado com
   // ele; nunca assumir "sem limite" para uma facção nova sem perguntar).
   "Winged Tyranid Prime": 1, "Neurotyrant": 1, "Screamer-Killer": 1, "Psychophage": 1,
@@ -850,8 +894,13 @@ function remainingCount(ds) {
 // sempre fixos a 1; o perfil "em massa" (count>1, ex: Boyz, Intercessors)
 // escala com o campo de quantidade no picker. Datasheets sem perfil >1
 // (characters solo, veículos) não são ajustáveis.
+// Tamanhos de esquadrão oficiais (os da tabela de pontos).
+function squadSizes(ds) {
+  return Object.keys(ds.pointsBySize || ((ds.pointsTiers || [])[0] || {}).bySize || {}).map(Number).sort((a, b) => a - b);
+}
 function squadSizing(ds) {
-  const scalable = ds.profiles.find(p => p.count > 1) || null;
+  // Veículos que jogam 1 a 1 mas podem ir em esquadrão (Wartrakks, Mek Gunz) também são ajustáveis.
+  const scalable = ds.profiles.find(p => p.count > 1) || (ds.profiles.length === 1 && squadSizes(ds).length > 1 ? ds.profiles[0] : null);
   const fixedTotal = ds.profiles.filter(p => p !== scalable).reduce((s, p) => s + p.count, 0);
   const defaultTotal = ds.profiles.reduce((s, p) => s + p.count, 0);
   return { scalable, fixedTotal, defaultTotal, adjustable: !!scalable };

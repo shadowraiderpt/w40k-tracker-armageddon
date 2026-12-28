@@ -153,3 +153,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;} th,td{padding:6px 8px
   .bar{padding:2px 10px;} .stage{padding:8px 12px;} .stage .head h1{font-size:24px;} .turnof{padding:4px 8px;}
   .dock{padding:4px 10px;} .dock button,.dock .next{min-height:48px;padding:6px 14px;}
 }
+
+/* Ajuda */
+.headr{align-items:center;flex-wrap:nowrap;} .helpb{min-width:48px;font-size:22px;color:var(--gold);border-color:var(--gold);}
+.help{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:18px;line-height:1.4;}

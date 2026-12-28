@@ -68,4 +68,29 @@ test("Symbiotic Targeting: Exocrine acerta e Termagants ganham lembrete de rerol
   win.__state.game.phase = "charge";
   assert(!/Symbiotic Targeting ativo/.test(win.renderAttackCycle("shooting").textContent), "fim da fase — deixa de valer");
 });
+test("Orks do Micael: Nazdreg, Mek Gunz e Trukk com os pontos do MFM v1.7", () => {
+  const win = loadApp(), ds = n => win.findDatasheet(win.__library, n);
+  assertEqual(["Nazdreg", "Mek Gunz", "Trukk"].map(n => ds(n).points + "/" + ds(n).stats.T + "/" + ds(n).stats.W).join(" "), "175/7/8 55/6/6 70/8/10");
+  ["Nazdreg", "Mek Gunz", "Trukk"].forEach(n => { addFullUnit(win, "playerA", n); assertEqual(win.remainingCount(ds(n)), n === "Mek Gunz" ? 1 : 0, n); });
+  assertEqual(win.playerTotalPoints(win.__state.setup.playerA), 300);
+});
+
+test("Esquadrões no máximo: 2 Mek Gunz, 2 Wartrakks, 20 Boyz e 20 Gretchin numa só unidade, com os pontos certos", () => {
+  [["Mek Gunz", 2, 110], ["Wartrakks", 2, 130], ["Boyz", 20, 170], ["Gretchin", 20, 90]].forEach(([n, count, pts]) => {
+    const win = loadApp(), ds = win.findDatasheet(win.__library, n), p = win.__state.setup.playerA;
+    win.addUnitToPlayer("playerA", ds, { count });
+    assertEqual(p.units[0].groups.reduce((s, g) => s + g.liveCount, 0), count, n);
+    assertEqual(win.playerTotalPoints(p), pts, n);
+    win.addUnitToPlayer("playerA", ds, { count: 1 });
+    assertEqual(p.units.length, 1, n + ": não há mais miniaturas");
+  });
+});
+
+test("Nazdreg: os três modos da Kustom Blasta X são a mesma arma; o combate com ela é extra", () => {
+  const win = loadApp(), n = win.findDatasheet(win.__library, "Nazdreg");
+  assertEqual(new Set(n.ranged_weapons.map(w => win.weaponIdentity(w))).size, 1);
+  assert(n.ranged_weapons.every(w => w.keywords.includes("IGNORES COVER")));
+  assertEqual(n.melee_weapons.filter(w => w.keywords.includes("EXTRA ATTACKS")).length, 1);
+});
+
 run();

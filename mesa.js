@@ -556,14 +556,14 @@ const ASK_TEXT = { hits: "Quantos acertaram?", wounds: "Quantos feriram?", susta
 renderNumberStep = opts => {
   const c = state.cycle, max = typeof opts.max === "number" && isFinite(opts.max) ? Math.max(0, opts.max) : null;
   const card = panel(), dice = typeof opts.diceCount === "number" ? opts.diceCount : max;
-  const save = opts.stepKey.indexOf("save") === 0;
+  const save = opts.stepKey.indexOf("save") === 0, noSave = save && /falha/i.test(opts.bigNumber || "");
   const done = n => { c.diceRolls[opts.stepKey] = []; ui.dieMode = false; opts.onConfirm(n); };
   if (opts.roller) card.appendChild(renderRollerBadge(opts.roller, opts.rollerName));
   if (opts.threshold === null || !opts.rollsDice) card.appendChild(h("h2", "", opts.title));
   const q = opts.threshold === null ? "" : save ? "Quantos falharam o save?" : ASK_TEXT[opts.stepKey] || opts.title;
   if (opts.rollsDice) {
     const big = opts.bigNumber || (opts.threshold != null && opts.threshold <= 6 ? (opts.stepKey === "hazardous" ? "1–2" : opts.threshold + "+") : null);
-    card.appendChild(h("div", "call", null, [big ? h("div", "big", big) : null, h("div", "txt", null, [h("div", "dice", "Lança " + dice + (dice === 1 ? " dado" : " dados")), opts.explainLine ? h("span", "sec", opts.explainLine) : null])]));
+    card.appendChild(h("div", "call", null, [big ? h("div", "big", noSave ? "Sem save" : big) : null, h("div", "txt", null, [h("div", "dice", noSave ? "Não lances: falham todos" : "Lança " + dice + (dice === 1 ? " dado" : " dados")), opts.explainLine ? h("span", "sec", opts.explainLine) : null])]));
   }
   const chips = (opts.bonusChips || []).slice();
   if (chips.length) card.appendChild(h("div", "chips", null, chips.map(x => h("span", "chip", x))));
@@ -576,8 +576,8 @@ renderNumberStep = opts => {
     card.appendChild(row(h("span", "", rolls.length + " de " + max + " dados: " + k), btn("Confirmar " + k, "primary", () => done(k)), btn("Escolher o total", "quiet small", () => { ui.dieMode = false; })));
   } else if (max !== null && max <= 40) {
     const from = opts.stepKey === "attacksroll" ? Math.min(dice, max) : 0;
-    const all = opts.stepKey === "modelsattacking";
-    card.appendChild(numPad(all ? 1 : from, max, done, all ? { label: { [max]: max === 1 ? "1" : "Todos: " + max }, primary: max } : null));
+    const all = opts.stepKey === "modelsattacking" || noSave;
+    card.appendChild(numPad(all && !noSave ? 1 : from, max, done, all ? { label: { [max]: max === 1 ? "1" : "Todos: " + max }, primary: max } : null));
   } else {
     const inp = h("input"); inp.type = "number"; inp.min = 0; if (max !== null) inp.max = max; inp.placeholder = max !== null ? "0 a " + max : "";
     card.appendChild(row(inp, btn("Confirmar", "primary", () => done(Math.max(0, Math.min(max === null ? 999 : max, parseInt(inp.value) || 0))))));
@@ -735,7 +735,8 @@ function moveView() {
   const ab = [];
   if (hasDs(s, "Librarian")) ab.push(psyBtn(s, "dome"));
   if (hasDs(s, "Weirdboy") && !M().daily["jump" + state.game.round + pk]) ab.push(psyBtn(s, "jump"));
-  if (hasDs(s, "Warboss") && !M().daily["motivation" + state.game.round + pk]) ab.push(btn("Intimidating Motivation", "small", () => pickAsk("motivation", "Que unidade a 6\" do Warboss?", list, { pk, note: "Deixa de estar battle-shocked e fica riled up até ao início do teu próximo turno." })));
+  const boss = ["Warboss", "Nazdreg"].find(n => hasDs(s, n));
+  if (boss && !M().daily["motivation" + state.game.round + pk]) ab.push(btn("Intimidating Motivation", "small", () => pickAsk("motivation", "Que unidade a 6\" do " + boss + "?", list, { pk, note: "Deixa de estar battle-shocked e fica riled up até ao início do teu próximo turno." })));
   if (ab.length) { p.appendChild(h("h3", "", "Abilities no movimento")); p.appendChild(h("div", "row", null, ab)); }
   return stack(p);
 }
@@ -1000,7 +1001,13 @@ function loadArmy(a, pk) {
   ui.over = null;
 }
 const armyPoints = a => { const k = {}; return armyNames(a).reduce((t, [n, c]) => { k[n] = (k[n] || 0) + 1; return t + dsPointsFor(findDatasheet(library, n), c, k[n]).points; }, 0); };
+const words = () => h("details", "", null, [h("summary", "", "O que querem dizer as palavras e as letras"), ...PALAVRAS.map(([k, v]) => h("p", "", null, [h("b", "gold", k + ": "), document.createTextNode(v)]))]);
+const lines = list => h("ul", "help", null, list.map(t => h("li", "", t)));
+function helpBtn() { const b = btn("?", "small helpb", () => { ui.over = { kind: "help" }; }); b.setAttribute("aria-label", "Ajuda deste passo"); return b; }
 const OVERLAYS = {
+  help: () => [row(h("h1", "", stepNow().title), closeBtn()), lines(AJUDA[stepNow().id]), words(), row(btn("Como funciona a app", "quiet", () => { ui.over = { kind: "how" }; }))],
+  how: () => [row(h("h1", "", "Como funciona"), closeBtn()), ...(M().started ? [] : [h("h2", "", "Para preparar o jogo"), lines(AJUDA_PREPARAR), h("h2", "", "Durante o jogo")]),
+    ...COMO_FUNCIONA.map(([k, v]) => stack(h("h3", "", k), h("p", "", v))), words()],
   ready: () => {
     const pk = ui.over.pk;
     return [row(h("h1", "", "Exército pronto para " + pname(pk)), closeBtn()),
@@ -1041,6 +1048,7 @@ const OVERLAYS = {
     h("p", "sec", "Um objetivo é de quem lá tiver mais OC somado. Máximo: 15 VP por ronda e 45 por jogo na missão, e o mesmo nas secundárias.")],
   army: () => [row(h("h1", "", pname(ui.over.pk)), closeBtn()), tiles(unitsOf(ui.over.pk).map(u => tile(u, { done: !alive(u), pick: () => { ui.over = { kind: "unit", id: u.id }; } })))],
   menu: () => [row(h("h1", "", "Menu"), closeBtn()),
+    row(btn("Como funciona a app", "gold-b", () => { ui.over = { kind: "how" }; })),
     M().started ? row(btn(ui.over.sure ? "Toca outra vez para apagar este jogo" : "Novo jogo", ui.over.sure ? "primary" : "", () => { if (!ui.over.sure) { ui.over.sure = true; return; } const old = M(); startNewGame(); state.game.mesa = Object.assign(freshMesa(), { warlord: old.warlord, level: old.level }); ui.over = null; })) : null,
     row(btn(ui.over.sureAll ? "Toca outra vez: tira todas as unidades dos dois" : "Limpar tudo", ui.over.sureAll ? "primary" : "", () => { if (ui.over.sureAll) clearAll(); else ui.over.sureAll = true; })),
     M().started && !state.game.ended ? row(btn("Terminar o jogo agora", "", () => { state.game.ended = true; ui.over = null; })) : null,
@@ -1051,36 +1059,39 @@ const OVERLAYS = {
     const o = ui.over, pk = o.pk, units = unitsOf(pk), locked = units.length ? units[0].faction : null, fac = locked || o.fac || FACTIONS[0].label;
     const head = row(h("h1", "", "Adicionar a " + pname(pk)), closeBtn());
     if (o.ds) {
-      const ds = findDatasheet(library, o.ds), z = squadSizing(ds), left = remainingCount(ds), max = Math.min(left, Object.keys(ds.pointsBySize || {}).reduce((m, k) => Math.max(m, Number(k)), z.defaultTotal));
+      const ds = findDatasheet(library, o.ds), z = squadSizing(ds), left = remainingCount(ds), fit = squadSizes(ds).filter(n => n <= left);
       const choice = (label, key, list) => list.length ? stack(h("h3", "", label), h("div", "row", null, [btn("Nenhum", !o[key] ? "on" : "", () => { o[key] = null; })].concat(list.map(x => btn(short(x.name), o[key] === x.name ? "on" : "", () => { o[key] = x.name; }))))) : null;
-      if (o.count == null) o.count = Math.min(z.defaultTotal, left);
+      if (o.count == null) o.count = fit.includes(z.defaultTotal) ? z.defaultTotal : fit[0] || Math.min(z.defaultTotal, left);
       return [head, h("div", "uhead", null, [photo(ds.name), h("h2", "", ds.name)]), choice("Leader", "leader", leadersFor(ds).filter(x => remainingCount(x) > 0)), choice("Support", "support", supportersFor(ds).filter(x => remainingCount(x) > 0)),
-        z.adjustable ? h("div", "adj", null, [h("span", "", "Modelos (tens " + left + " livres)"), h("div", "ctl", null, [btn("−", "", () => { o.count = Math.max(z.fixedTotal + 1, o.count - 1); }), h("b", "", String(o.count)), btn("+", "", () => { o.count = Math.min(max, o.count + 1); })])]) : null,
+        z.adjustable && fit.length ? stack(h("h3", "", "Tamanho do esquadrão (tens " + left + " livres)"), h("div", "row", null, fit.map(n => btn(String(n), o.count === n ? "on" : "", () => { o.count = n; })))) : null,
         row(btn("Voltar", "quiet", () => { ui.over = { kind: "add", pk, fac }; }), btn("Adicionar", "primary", () => { addUnitToPlayer(pk, ds, { leaderDs: o.leader ? findDatasheet(library, o.leader) : null, supportDs: o.support ? findDatasheet(library, o.support) : null, count: z.adjustable ? o.count : null }); ui.over = { kind: "add", pk, fac }; }))];
     }
+    const sizes = d => { const s = squadSizes(d); return s.length > 1 ? "Esquadrão: " + s.slice(0, -1).join(", ") + " ou " + s[s.length - 1] : ""; };
     const list = allDatasheets(library).filter(d => d.faction === fac && !((d.support_for || []).length && !(d.leader_for || []).length));
     return [head, locked ? null : h("div", "row", null, FACTIONS.map(f => btn(f.label, fac === f.label ? "on" : "", () => { o.fac = f.label; }))),
-      tiles(list.map(d => { const left = remainingCount(d), z = squadSizing(d), no = left < z.fixedTotal + (z.adjustable ? 1 : 0); const b = h("button", "tile", null, [photo(d.name), h("div", "n", short(d.name)), h("div", "m", no ? "já estão todos" : d.points + " pts" + (isFinite(left) ? ", " + left + " livres" : ""))]); b.disabled = no; b.onclick = () => { ui.over = { kind: "add", pk, fac, ds: d.name }; render(); }; return b; }))];
+      tiles(list.map(d => { const left = remainingCount(d), z = squadSizing(d), no = left < (squadSizes(d)[0] || z.defaultTotal); const b = h("button", "tile", null, [photo(d.name), h("div", "n", short(d.name)), h("div", "m", no ? "já estão todos" : d.points + " pts" + (isFinite(left) ? ", " + left + " livres" : "")), sizes(d) ? h("div", "m", sizes(d)) : null]); b.disabled = no; b.onclick = () => { ui.over = { kind: "add", pk, fac, ds: d.name }; render(); }; return b; }))];
   },
 };
 
 // ---------------------------------------------------------------------------
 // Preparar o jogo e fim do jogo
 // ---------------------------------------------------------------------------
+const givesCp = u => u.datasheetNames.some(n => (findDatasheet(library, n) || {}).warlordCp);
+const cpText = u => givesCp(u) ? " (+1 CP por ronda)" : "";
 function setupView() {
   const col = pk => {
     const p = state.setup[pk], inp = h("input"); inp.value = p.name || ""; inp.placeholder = pk === "playerA" ? "Nome do jogador 1" : "Nome do jogador 2"; inp.setAttribute("aria-label", inp.placeholder); inp.oninput = () => { p.name = inp.value.trim(); }; inp.onchange = render;
     return h("div", "stack", null, [inp, row(h("h2", "", playerTotalPoints(p) + " pontos"), h("span", "sec", p.units.length ? facOf(pk) : "")),
       ...p.units.map(u => {
         const isChar = targetHasUnitKeyword(u, "CHARACTER"), wl = String(M().warlord[pk]) === String(u.id);
-        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), row(isChar ? btn(wl ? "Warlord" : "É o Warlord?", "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
+        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
           btn(inReserve(u) ? "Na reserva" : "Pôr na reserva", "small" + (inReserve(u) ? " on" : ""), () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
           btn("Tirar", "small quiet", () => { p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));
       }), h("div", "row even", null, [btn("Exército pronto", p.units.length ? "" : "gold-b", () => { ui.over = { kind: "ready", pk }; }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })])]);
   };
   const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
-  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo"), ["playerA", "playerB"].some(pk => unitsOf(pk).length) ? btn("Limpar tudo", "small quiet", () => { ui.over = { kind: "menu", sureAll: true }; }) : null]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
-    ready ? h("div", "remind", null, [h("b", "", "Antes de começar"), h("ul", "", null, ["Marquem os objetivos: um em casa de cada jogador e os outros no meio. Cada objetivo é uma zona de terreno inteira.", M().level > 3 ? "Escolham o detachment e os enhancements." : null, "Marquem o Warlord de cada um. O Captain, o Warboss e o Neurotyrant dão +1 CP por ronda.", "Os líderes juntam-se às unidades agora, não durante o jogo."].concat(remindersFor("setup")).filter(Boolean).map(t => h("li", "", t)))]) : null]);
+  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo"), btn("Como funciona", "small gold-b", () => { ui.over = { kind: "how" }; }), ["playerA", "playerB"].some(pk => unitsOf(pk).length) ? btn("Limpar tudo", "small quiet", () => { ui.over = { kind: "menu", sureAll: true }; }) : null]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
+    ready ? h("div", "remind", null, [h("b", "", "Antes de começar"), h("ul", "", null, ["Marquem os objetivos: um em casa de cada jogador e os outros no meio. Cada objetivo é uma zona de terreno inteira.", M().level > 3 ? "Escolham o detachment e os enhancements." : null, ...["playerA", "playerB"].filter(pk => !unitsOf(pk).some(u => String(u.id) === String(M().warlord[pk])) && unitsOf(pk).some(givesCp)).map(pk => "Falta escolher o Warlord de " + pname(pk) + ". Sem ele, perde 1 CP por ronda."), "Os líderes juntam-se às unidades agora, não durante o jogo."].concat(remindersFor("setup")).filter(Boolean).map(t => h("li", "", t)))]) : null]);
 }
 function startGame(first) {
   const old = M();
@@ -1142,7 +1153,7 @@ function stage() {
   const fightPk = s.id === "fight" && nextFight() ? nextFight().pk : who;
   const t = fightPk ? h("span", "turnof", pname(fightPk)) : null; if (t) t.style.setProperty("--fac", facColor(fightPk));
   const inFlow = M().queue.length > 0 || state.cycle.step > 0;
-  const main = h("main", "stage", null, [h("div", "head", null, [h("h1", "", s.title), t]), inFlow || state.cycle.attackerId || M().sel || !M().notes.length ? null : h("div", "notice", null, M().notes.map(n => h("div", "", n))), M().queue.length ? queueView() : s.view()]);
+  const main = h("main", "stage", null, [h("div", "head", null, [h("h1", "", s.title), h("div", "row headr", null, [t, helpBtn()])]), inFlow || state.cycle.attackerId || M().sel || !M().notes.length ? null : h("div", "notice", null, M().notes.map(n => h("div", "", n))), M().queue.length ? queueView() : s.view()]);
   const rem = s.noRemind || inFlow || state.cycle.attackerId || M().sel ? [] : remindersFor(s.id);
   if (rem.length) main.appendChild(h("div", "remind", null, [h("b", "", "Não te esqueças"), h("ul", "", null, rem.map(x => h("li", "", x)))]));
   return main;

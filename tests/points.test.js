@@ -144,19 +144,19 @@ test("Pontos fixos confirmados: Weirdboy 60, Winged Prime 65, Psychophage 110, C
   });
 });
 
-test("As 30 unidades têm pointsSource do MFM v1.7 e nenhuma tem ⚠️", () => {
+test("As 33 unidades têm pointsSource do MFM v1.7 e nenhuma tem ⚠️", () => {
   const win = loadApp();
   let n = 0;
   Object.keys(win.__RAW_UNITS).forEach(f => win.__RAW_UNITS[f].forEach(u => {
     n++;
     assertEqual(u.pointsSource, "MFM v1.7, consultado 2026-12-28", u.name);
   }));
-  assertEqual(n, 30);
+  assertEqual(n, 33);
 });
 
 test("Ecrã inicial mostra 'Pontos: MFM v1.7' ao lado da versão das regras", () => {
   const win = loadApp();
-  assertEqual(win.document.getElementById("points-version").textContent, "Pontos: MFM v1.7 (30 de 30 confirmadas)");
+  assertEqual(win.document.getElementById("points-version").textContent, "Pontos: MFM v1.7 (33 de 33 confirmadas)");
   assert(/Regras: versão de 2026-12-28/.test(win.document.getElementById("rules-version").textContent));
 });
 

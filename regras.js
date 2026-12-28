@@ -44,6 +44,11 @@ const LEMBRETES_UNIDADE = [
   { ds: "Intercessor Squad", step: "shoot", side: "a", text: "Tactical Mainstay: pode fazer uma ação e disparar na mesma, mesmo engaged ou battle-shocked." },
   { ds: "Boyz", step: "shoot", side: "a", text: "Never Too Busy to Fight: podem começar uma ação mesmo engaged." },
   { ds: "Wartrakks", step: "shoot", side: "x", text: "Lone Operative enquanto estiverem a 3\" de outra unidade SPEED FREEKS amiga." },
+  { ds: "Trukk", step: "move", side: "a", text: "Leva até 12 modelos de infantaria. Quem vai lá dentro não está na mesa: a app não o sabe, por isso lembrem-se vocês." },
+  { ds: "Trukk", step: "move-react", side: "o", text: "Pilin' Out: se um inimigo acabou um move a 8\" do Trukk, quem vai lá dentro pode sair até 3\"." },
+  { ds: "Nazdreg", step: "move-react", side: "o", text: "Supreme Kunnin': se um inimigo acabou um move a 8\" e o Nazdreg não está engaged, pode andar até D6\" (5\" se estiver riled up)." },
+  { ds: "Trukk", step: "shoot", side: "a", text: "Firing Deck: ao disparar, soma uma arma de tiro de cada modelo que vai lá dentro. Essas unidades já não disparam neste turno." },
+  { ds: "Mek Gunz", step: "shoot", side: "a", text: "Madcap Artillery: escolhe um inimigo atingido. Com a Smasha Gun, tem -2\" de Move até ao teu próximo turno. Os outros canhões têm outro efeito: vê a ficha." },
   { ds: "Neurolictor", step: "shoot", side: "x", text: "Lone Operative e Stealth: só pode ser alvo a 12\" e tem sempre cobertura." },
   { ds: "Von Ryan's Leapers", step: "shoot", side: "o", text: "Stealth: têm sempre cobertura." },
   { ds: "Psychophage", step: "shoot", side: "a", text: "Bio-stimulus: escolhe um inimigo atingido. Até ao fim do turno, +1 AP nos ataques melee Tyranids contra ele." },
@@ -124,4 +129,46 @@ const EXERCITOS = [
     ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Bigboss"], ["Gretchin", 10], ["Wartrakks", 1], ["Big Mek Dakkarig", 1]] },
   { size: "Médio", faction: "Tyranids", text: "Gargoyles a voar, o Exocrine a disparar de longe e o Neurolictor infiltrado.", units: [
     ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 20], ["Exocrine", 1], ["Neurolictor", 1]] },
+];
+
+// Ajuda do botão "?": o que é o passo e o que se toca na app. Um texto por passo de STEPS.
+const COMO_FUNCIONA = [
+  ["A ideia", "Vocês mexem as miniaturas e lançam os dados na mesa. A app diz o que fazer a seguir, faz as contas e guarda tudo."],
+  ["O botão vermelho", "Em baixo à direita. Diz qual é o passo seguinte. Se faltar alguma coisa, a app avisa, mas nunca te impede de avançar."],
+  ["Enganaste-te?", "Toca em Desfazer, em baixo à esquerda, as vezes que precisares."],
+  ["Os lados", "Cada jogador tem uma coluna. Toca no nome ou numa unidade para veres a ficha e corrigires modelos vivos ou wounds. Toca nos números para corrigires VP e CP."],
+  ["O nome no topo", "Quem aparece ao lado do título é quem decide ou joga nesse passo. Às vezes é o adversário."],
+  ["Não sabes o que fazer?", "Toca no ? ao lado do título. Explica o passo em que estás."],
+];
+const AJUDA_PREPARAR = [
+  "Exército pronto: escolhe um para cada lado, os dois do mesmo tamanho. É o mais rápido.",
+  "Adicionar unidade: para montares o teu exército. Os líderes escolhem-se aqui, dentro da unidade.",
+  "Warlord: é o general, um por jogador. Se for o Captain, o Warboss, o Nazdreg ou o Neurotyrant, dá +1 CP por ronda. Nos exércitos prontos já vem escolhido.",
+  "Pôr na reserva: a unidade começa fora da mesa e entra mais tarde. Se não a queres usar, deixa estar.",
+  "Nível: quantos stratagems e missões aparecem. Comecem no 1.",
+  "No fim, em baixo, toca em quem joga primeiro.",
+];
+const AJUDA = {
+  "cmd-start": ["A app já somou +1 CP aos dois e tirou a missão secundária.", "Se aparecer um poder do exército, como as Combat Doctrines ou o Waaagh!, decide se o usas agora.", "Lê a missão secundária e segue em frente."],
+  "cmd-shock": ["As unidades que perderam metade ou mais têm de provar que aguentam.", "Lança 2 dados, soma e toca no resultado.", "Se falhar, fica battle-shocked: não conta para objetivos."],
+  "cmd-abil": ["Poderes que só se usam nesta fase, como a cura do Painboy.", "Usa os que quiseres e segue."],
+  "cmd-end": ["Aqui contam-se os pontos dos objetivos.", "Conta quantos controlas, com o de tua casa, e toca no número.", "Um objetivo é de quem lá tem mais OC somado."],
+  "move": ["Move as miniaturas na mesa. Depois toca na unidade e diz o que ela fez.", "Parada: não se mexeu. Move: andou até ao número da ficha.", "Avança: lanças um dado e andas mais, mas em regra não faz charge e só dispara armas [ASSAULT].", "Se já está em combate: ou fica, ou recua. A fuga desesperada pode custar-lhe modelos.", "Marcar isto é importante: é assim que a app sabe quem pode disparar e fazer charge."],
+  "reserves": ["Unidades que começaram fora da mesa podem entrar agora.", "Põe-nas na mesa e toca nelas. Se não quiseres, segue."],
+  "move-end": ["Um lembrete de um poder desta unidade. Vê se se aplica e segue."],
+  "move-react": ["O adversário pode responder ao teu movimento. Pergunta-lhe.", "Fire Overwatch: por 1 CP, uma unidade dele dispara já, mas só acerta com 6.", "Se não quiser, segue."],
+  "shoot-start": ["O adversário pode proteger uma unidade com fumo, por CP. Pergunta-lhe e segue."],
+  "shoot": ["Toca na unidade que dispara, depois na arma e no alvo.", "A app diz quantos dados lançar e que número é preciso. Tu tocas em quantos acertaram e em quantos feriram.", "Atenção ao save: quem lança é o dono do alvo, e a app pergunta quantos FALHARAM.", "Com várias armas, a app pergunta se queres atacar com outra antes de terminar a unidade.", "Quem não dispara não precisa de ser marcado: segue."],
+  "charge": ["Só pode fazer charge quem está a 12\" ou menos de um inimigo.", "Toca na unidade, lança 2 dados, soma e toca no resultado.", "Escolhe os inimigos que alcança e diz se chegou ou não.", "Quem chega luta primeiro."],
+  "charge-react": ["O adversário pode fazer charge com uma unidade dele, por CP. Pergunta-lhe e segue."],
+  "pile": ["Antes de lutar, quem está em combate aproxima-se até 3\".", "Confirma a lista de quem está em combate com quem. A app não vê a mesa, por isso corrige aqui.", "Juntar duas unidades: ficaram em combate. Separar: já não estão."],
+  "fight": ["Lutam os dois jogadores, um de cada vez. A app diz de quem é a vez.", "Toca na unidade, na arma e no alvo. É igual a disparar.", "Faixa amarela: é o contra-ataque. A unidade atacada bate de volta."],
+  "consol": ["Quem lutou mexe-se até 3\", para o inimigo mais próximo ou para um objetivo.", "Se com isso alguém entrou em combate, junta as duas unidades aqui."],
+  "turn-end": ["Marca os pontos que a app pedir. Nem todas as rondas pedem.", "Cumpriste a missão secundária? Toca nos pontos que fizeste.", "Depois é a vez do outro jogador."],
+};
+const PALAVRAS = [
+  ["VP", "pontos de vitória. Ganha quem tiver mais no fim."], ["CP", "moedas para pagar stratagems."], ["Stratagem", "um truque que se paga com CP."],
+  ["M", "quanto anda."], ["T", "resistência."], ["SV", "o número para se salvar."], ["W", "vidas de cada modelo."], ["LD", "o número para passar o battle-shock."], ["OC", "quanto cada modelo conta num objetivo."],
+  ["A", "ataques de cada modelo."], ["BS e WS", "o número para acertar, a disparar e em combate."], ["S", "força da arma."], ["AP", "quanto a arma piora o save do alvo."], ["D", "vidas que tira cada ferida."],
+  ["Engaged", "em combate, colado a um inimigo."], ["Battle-shocked", "em pânico: não conta para objetivos."], ["Cobertura", "protegido pelo terreno: mais difícil de acertar."],
 ];
