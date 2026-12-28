@@ -234,6 +234,15 @@ test("Secundárias, nível 2: deitar fora várias dá 1 CP ao todo; trocar custa
   until(win, 2, "playerB", "turn-end"); assertEqual(win.eval("scorable('playerA').length"), 1);
 });
 
+test("Secundárias: há cartas que chegam para as 5 rondas, e o texto do nível diz quais são", () => {
+  const win = loadApp({ page: "mesa.html" });
+  [1, 2].forEach(l => {
+    const cards = win.eval("SECUNDARIAS").filter(c => c.lvl <= l);
+    assertEqual(cards.length, 5 * l);
+    cards.filter(c => c.lvl === l).forEach(c => assert(win.eval("NIVEIS")[l - 1].text.includes(c.name), c.name));
+  });
+});
+
 test("Níveis: cada um mostra só os stratagems que já se aprendem", () => {
   const { win } = game(squads);
   const n = () => { win.eval("ui.over={kind:'strat'}"); win.render(); const k = win.document.querySelectorAll(".strat").length, d = /Detachment, Ana/.test(text(win)); win.eval("ui.over=null"); win.render(); return k + (d ? "d" : ""); };

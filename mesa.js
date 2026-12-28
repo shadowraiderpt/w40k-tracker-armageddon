@@ -248,8 +248,7 @@ const cardInfo = c => stack(h("h3", "", c.name), h("span", "", c.text), h("span"
 function cardsPanel(pk) {
   const mine = M().cards[pk], names = SECUNDARIAS.map(c => c.name).concat(OUTRA, mine.includes(OUTRA) ? OUTRA + " (2)" : []);
   return panel(h("h2", "", "Secundárias de " + pname(pk)),
-    h("p", "", M().level > 1 ? "Tira 2 cartas do vosso baralho no início da tua Command phase. As que já tinhas continuam."
-      : mine.length ? "Tens uma carta. Só tiras outra depois de a cumprires." : "Tira 1 carta do vosso baralho."),
+    h("p", "", "Tira " + (M().level > 1 ? "2 cartas" : "1 carta") + " do teu baralho no início de cada turno teu. As que ainda não cumpriste continuam contigo."),
     ...mine.map(n => cardInfo(card(n))),
     h("p", "sec", "Toca no nome da carta que saiu. Para a tirar daqui, toca outra vez."),
     h("div", "row", null, names.map(n => btn(n, "small" + (mine.includes(n) ? " on" : ""), () => { if (mine.includes(n)) dropCard(pk, n); else mine.push(n); }))));
