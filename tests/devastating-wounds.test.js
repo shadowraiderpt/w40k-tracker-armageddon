@@ -11,7 +11,7 @@ setFile("devastating-wounds.test.js");
 // cada instância de 3 dano contra um modelo de 1 wound não passa ao
 // próximo modelo).
 test("resolveGroupDamage: 2 instâncias de Damage 3 contra 3 modelos de W1 matam exatamente 2, não 3+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const group = { stats: { W: 1 }, liveCount: 3, woundsRemainingOnCurrent: 1 };
   const result = win.resolveGroupDamage(group, [3, 3], []);
   assertEqual(result.dead, 2, "cada instância de 3 dano só pode matar 1 modelo de W1 — o excesso (2 de dano) perde-se");
@@ -22,7 +22,7 @@ test("resolveGroupDamage: 2 instâncias de Damage 3 contra 3 modelos de W1 matam
 // betentacled maw do Psychophage: DEVASTATING WOUNDS, Damage fixo 2)
 // contra uma unidade de W1 — 2 criticals não deviam matar mais que 2.
 test("Devastating Wounds via ciclo real: Psychophage (D2 fixo) com 2 críticos contra Gretchin (W1) mata exatamente 2", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Psychophage");
   const tgt = addFullUnit(win, "playerB", "Gretchin"); // W1, 10 modelos
   win.__state.cycle = win.__emptyCycle();
@@ -54,7 +54,7 @@ function toCritDamageStep(win, attacker, weaponName, target, phaseKey, wounds, c
 }
 
 test("Smite - focused witchfire (D3 variável): pede o dano de CADA crítico, nunca a string da notação", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Gretchin"); // W1
   const wrap = toCritDamageStep(win, atk, "Smite - focused witchfire", tgt, "shooting", 2, 2);
@@ -63,7 +63,7 @@ test("Smite - focused witchfire (D3 variável): pede o dano de CADA crítico, nu
 });
 
 test("Smite - focused witchfire: 2 críticos (D3) contra Gretchin (W1, 10 modelos) — qualquer valor ≥1 mata exatamente 1 por crítico", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Gretchin");
   const wrap = toCritDamageStep(win, atk, "Smite - focused witchfire", tgt, "shooting", 2, 2);
@@ -76,7 +76,7 @@ test("Smite - focused witchfire: 2 críticos (D3) contra Gretchin (W1, 10 modelo
 });
 
 test("Smite - focused witchfire: 2 críticos (D3) contra alvo multi-wound (Land Speeder, W9) — dano acumula-se no MESMO modelo, não passa para outro", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Land Speeder"); // W9, 1 modelo
   const wrap = toCritDamageStep(win, atk, "Smite - focused witchfire", tgt, "shooting", 2, 2);

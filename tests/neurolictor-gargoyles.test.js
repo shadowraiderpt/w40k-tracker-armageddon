@@ -12,7 +12,7 @@ function cyc(win, atk, wname, tgt, phaseKey, extra) {
 }
 
 test("Neurolictor e Gargoyles existem com os dados confirmados", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const n = win.findDatasheet(win.__library, "Neurolictor");
   const g = win.findDatasheet(win.__library, "Gargoyles");
   assertEqual(n.points, 80); assertEqual(n.stats.W, 7); assertEqual(n.stats.InvSV, "4+");
@@ -20,7 +20,7 @@ test("Neurolictor e Gargoyles existem com os dados confirmados", () => {
 });
 
 test("Gargoyles: 10 modelos = 80 pts, 20 modelos = 155 pts exatos; tamanhos intermédios ficam aproximados", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Gargoyles");
   win.addUnitToPlayer("playerA", ds, {});
   let u = win.__state.setup.playerA.units[0];
@@ -29,7 +29,7 @@ test("Gargoyles: 10 modelos = 80 pts, 20 modelos = 155 pts exatos; tamanhos inte
 });
 
 test("Gargoyles a 20 modelos custam 155 (sem asterisco)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Gargoyles");
   // sem BOX_LIMIT no teste: remove a restrição via dois esquadrões não é preciso — testa pricing direto
   const exact = ds.pointsBySize["20"];
@@ -37,7 +37,7 @@ test("Gargoyles a 20 modelos custam 155 (sem asterisco)", () => {
 });
 
 test("Winged Tyranid Prime pode ser anexado como líder aos Gargoyles", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const prime = win.findDatasheet(win.__library, "Winged Tyranid Prime");
   const garg = win.findDatasheet(win.__library, "Gargoyles");
   assert(prime.leader_for.includes("Gargoyles"));
@@ -48,7 +48,7 @@ test("Winged Tyranid Prime pode ser anexado como líder aos Gargoyles", () => {
 });
 
 test("Feeder Tendrils: só dá 1CP contra alvo CHARACTER morto", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const neu = addFullUnit(win, "playerA", "Neurolictor");
   const cap = addFullUnit(win, "playerB", "Librarian");
   cyc(win, neu, "Piercing claws and talons", cap, "fight", { step: 5, hits: 3, deadByGroup: { main: 1 } });
@@ -57,7 +57,7 @@ test("Feeder Tendrils: só dá 1CP contra alvo CHARACTER morto", () => {
   Array.from(wrap.querySelectorAll("button")).find(b => /Registar \+1CP/.test(b.textContent)).click();
   assertEqual(win.__state.setup.playerA.cp, 1);
 
-  const win2 = loadApp();
+  const win2 = loadApp({ legacyUnits: true });
   const neu2 = addFullUnit(win2, "playerA", "Neurolictor");
   const boyz = addFullUnit(win2, "playerB", "Gretchin");
   cyc(win2, neu2, "Piercing claws and talons", boyz, "fight", { step: 5, hits: 3, deadByGroup: { main: 2 } });
@@ -65,7 +65,7 @@ test("Feeder Tendrils: só dá 1CP contra alvo CHARACTER morto", () => {
 });
 
 test("Neural Disruption: aparece no Command phase do dono e pede Battle-shock", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Neurolictor");
   const enemy = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.game.activePlayerKey = "playerA";
@@ -80,7 +80,7 @@ test("Neural Disruption: aparece no Command phase do dono e pede Battle-shock", 
 });
 
 test("Psychological Saboteur: só pergunta se a unidade está Battle-shocked; aplica -1 hit / +1 wound quando confirmado", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const neu = addFullUnit(win, "playerB", "Neurolictor");
   const marines = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Gretchin");
@@ -99,7 +99,7 @@ test("Psychological Saboteur: só pergunta se a unidade está Battle-shocked; ap
 });
 
 test("Psychological Saboteur +1 wound para Tyranids contra alvo Battle-shocked a 12\"", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Neurolictor");
   const terma = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
@@ -111,7 +111,7 @@ test("Psychological Saboteur +1 wound para Tyranids contra alvo Battle-shocked a
 });
 
 test("Winged Swarm: só aparece se a unidade não está engaged; marca não poder carregar", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const garg = addFullUnit(win, "playerA", "Gargoyles");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   cyc(win, garg, "Fleshborer", tgt, "shooting", { step: 5, hits: 1, deadByGroup: {} });

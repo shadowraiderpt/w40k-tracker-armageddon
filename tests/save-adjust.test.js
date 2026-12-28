@@ -21,7 +21,7 @@ function explainText(wrap) {
 function bigNumber(wrap) { return wrap.querySelector(".threshold-number").textContent; }
 
 test("Sv 3+ AP-1, sem InvSv, ajuste +1 → 3+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Ancient");
   toSaveStep(win, atk, "Chainsword", tgt, "fight");
@@ -32,7 +32,7 @@ test("Sv 3+ AP-1, sem InvSv, ajuste +1 → 3+", () => {
 });
 
 test("Sv 4+ AP-3, sem ajuste, sem save possível (já existia, não pode partir)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Land Speeder");
   const tgt = addFullUnit(win, "playerB", "Bigboss");
   const wrap = toSaveStep(win, atk, "Stormfury missile launcher", tgt, "shooting");
@@ -40,7 +40,7 @@ test("Sv 4+ AP-3, sem ajuste, sem save possível (já existia, não pode partir)
 });
 
 test("Sv 4+ AP-3, ajuste +1 → 6+ (o save volta a ser possível)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Land Speeder");
   const tgt = addFullUnit(win, "playerB", "Bigboss");
   toSaveStep(win, atk, "Stormfury missile launcher", tgt, "shooting");
@@ -51,7 +51,7 @@ test("Sv 4+ AP-3, ajuste +1 → 6+ (o save volta a ser possível)", () => {
 });
 
 test("Sv 3+ AP-3, InvSv 4+, ajuste +1 → usa InvSv 4+ (ajuste nunca toca na InvSv)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Land Speeder");
   const tgt = addFullUnit(win, "playerB", "Captain with Relic Shield"); // Sv3+ InvSv4+
   toSaveStep(win, atk, "Stormfury missile launcher", tgt, "shooting");
@@ -62,7 +62,7 @@ test("Sv 3+ AP-3, InvSv 4+, ajuste +1 → usa InvSv 4+ (ajuste nunca toca na Inv
 });
 
 test("Sv 2+ sem AP, ajuste +1 fica preso no piso de 2+ (1 natural falha sempre)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Screamer-Killer"); // Sv2+, sem InvSv
   toSaveStep(win, atk, "Chitinous claws and teeth", tgt, "fight"); // AP0
@@ -73,7 +73,7 @@ test("Sv 2+ sem AP, ajuste +1 fica preso no piso de 2+ (1 natural falha sempre)"
 });
 
 test("Sv 3+ AP-1, ajuste -1 (piora) → 5+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Ancient");
   toSaveStep(win, atk, "Chainsword", tgt, "fight");
@@ -84,7 +84,7 @@ test("Sv 3+ AP-1, ajuste -1 (piora) → 5+", () => {
 });
 
 test("Ajuste sem limite de ±1: +3 aplica-se por inteiro (não é travado a +1 como o BS/WS)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Land Speeder");
   const tgt = addFullUnit(win, "playerB", "Bigboss"); // Sv4+
   toSaveStep(win, atk, "Multi-melta", tgt, "shooting"); // AP-4
@@ -101,7 +101,7 @@ test("Ajuste sem limite de ±1: +3 aplica-se por inteiro (não é travado a +1 c
 // mesmo com um ajuste manual grande ao Wound roll, porque o Anti-X usa o
 // resultado NÃO modificado do dado, nunca o limiar já ajustado.
 test("Anti-X: o limiar de crítico (Devastating Wounds) não muda com ajuste manual ao Wound", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Psychophage");
   const tgt = addFullUnit(win, "playerB", "Librarian"); // PSYKER
   win.__state.cycle = win.__emptyCycle();
@@ -120,7 +120,7 @@ test("Anti-X: o limiar de crítico (Devastating Wounds) não muda com ajuste man
 
 // --- Item 1 (consolidado): Wound travado a ±1, Hit sem limite mas avisado --
 test("Wound: o controlo de ajuste manual está travado a ±1 (regra 11ª: nunca modificado mais)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.cycle = win.__emptyCycle();
@@ -135,7 +135,7 @@ test("Wound: o controlo de ajuste manual está travado a ±1 (regra 11ª: nunca 
 });
 
 test("Hit roll: o controlo não trava, mas a SOMA dos modificadores é travada a ±1 e o chip explica o corte", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants"); // BS4+
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.cycle = win.__emptyCycle();
@@ -154,7 +154,7 @@ test("Hit roll: o controlo não trava, mas a SOMA dos modificadores é travada a
 });
 
 test("BS (cobertura, Plunging Fire): sem limite e separado do hit roll — BS4+ com -2 → 6+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.cycle = win.__emptyCycle();
@@ -168,7 +168,7 @@ test("BS (cobertura, Plunging Fire): sem limite e separado do hit roll — BS4+ 
 });
 
 test("BS e hit roll somam-se corretamente: BS -1 (cobertura) + modificador ao roll +1 (HEAVY) → BS5+ dá 5+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Big Mek Dakkarig"); // Blitzkannon HEAVY, BS5+
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.cycle = win.__emptyCycle();
@@ -183,7 +183,7 @@ test("BS e hit roll somam-se corretamente: BS -1 (cobertura) + modificador ao ro
 // (Pedido Mestre 28/09/2026: o Blitzkannon do Dakkarig já não é HEAVY nem BS5+;
 // o teste usa o Shardlauncher dos Termagants — HEAVY, BS4+.)
 test("Hit roll: HEAVY +1 e ajuste manual +1 (soma +2) cortam para +1: BS4+ → 3+ (sem corte seria 2+)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.__state.cycle = win.__emptyCycle();
@@ -196,7 +196,7 @@ test("Hit roll: HEAVY +1 e ajuste manual +1 (soma +2) cortam para +1: BS4+ → 3
 });
 
 test("Hit roll: suprimido (-1) e ajuste manual -1 (soma -2) cortam para -1: BS4+ → 5+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   win.findRealUnit(atk.id).suppressedBy = "playerB";
@@ -210,7 +210,7 @@ test("Hit roll: suprimido (-1) e ajuste manual -1 (soma -2) cortam para -1: BS4+
 });
 
 test("Arma PSYCHIC: o aviso cobre os dois controlos (BS e hit roll)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const w1 = toHitStep(win, atk, "Smite - witchfire", tgt, "shooting", { modelsAttacking: 1, bsAdjust: -1 });
@@ -233,7 +233,7 @@ function toHitStep(win, attacker, weaponName, target, phaseKey, extra) {
 }
 
 test("Arma PSYCHIC com ajuste manual ao Hit ≠ 0: mostra o aviso (sem bloquear o valor)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian"); // Smite - witchfire é PSYCHIC
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   let wrap = toHitStep(win, atk, "Smite - witchfire", tgt, "shooting");
@@ -244,7 +244,7 @@ test("Arma PSYCHIC com ajuste manual ao Hit ≠ 0: mostra o aviso (sem bloquear 
 });
 
 test("Arma NÃO PSYCHIC com ajuste manual ao Hit: não mostra o aviso PSYCHIC", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const wrap = toHitStep(win, atk, "Fleshborer", tgt, "shooting", { hitAdjust: -1 });
@@ -252,7 +252,7 @@ test("Arma NÃO PSYCHIC com ajuste manual ao Hit: não mostra o aviso PSYCHIC", 
 });
 
 test("Arma PSYCHIC com ajuste +2: mostra SÓ o aviso PSYCHIC, nunca o do limite ±1", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const wrap = toHitStep(win, atk, "Smite - witchfire", tgt, "shooting", { hitAdjust: 2 });
@@ -262,7 +262,7 @@ test("Arma PSYCHIC com ajuste +2: mostra SÓ o aviso PSYCHIC, nunca o do limite 
 
 // --- Lembrete de STEALTH no alvo (só tiro) -----------------------------------
 test("Alvo com STEALTH (Von Ryan's Leapers) na Shooting: mostra o lembrete de cobertura", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Von Ryan's Leapers");
   const wrap = toHitStep(win, atk, "Bolt rifle", tgt, "shooting", { modelsAttacking: 10, heavyStationary: false });
@@ -270,7 +270,7 @@ test("Alvo com STEALTH (Von Ryan's Leapers) na Shooting: mostra o lembrete de co
 });
 
 test("Alvo sem STEALTH: sem lembrete; alvo STEALTH em combate (WS): sem lembrete", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const plain = addFullUnit(win, "playerB", "Gretchin");
   assert(!/STEALTH/.test(toHitStep(win, atk, "Bolt rifle", plain, "shooting", { modelsAttacking: 10, heavyStationary: false }).textContent));
@@ -289,7 +289,7 @@ function woundStepWith(win, atk, weaponName, tgt, phaseKey, extra) {
   return win.renderAttackCycle(phaseKey);
 }
 test("Wound: manual +1, Litany +1 e Saboteur +1 somam +3 mas o modificador efetivo é +1", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   // Termagants (Tyranids) com uma Chaplain (meleeWoundBonus 1) no grupo, um
   // Neurolictor amigo e alvo Battle-shocked — combinação impossível no roster
   // real (Litany é SM, Saboteur é Tyranid), por isso montada à mão.
@@ -306,14 +306,14 @@ test("Wound: manual +1, Litany +1 e Saboteur +1 somam +3 mas o modificador efeti
   assert(/LIMITE ±1: modificadores somam \+3 → aplicado \+1/.test(wrap.textContent), "devia explicar o corte");
 });
 test("Wound: modificadores dentro de ±1 não mostram nenhum corte", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Ancient");
   const wrap = woundStepWith(win, atk, "Fleshborer", tgt, "shooting", { woundAdjust: 1 });
   assert(!/LIMITE ±1/.test(wrap.textContent));
 });
 test("Wound: critThreshold do Anti-X não muda com o corte (Psychophage vs Librarian, +1 manual)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Psychophage");
   const tgt = addFullUnit(win, "playerB", "Librarian");
   win.__state.cycle = win.__emptyCycle();
@@ -323,18 +323,18 @@ test("Wound: critThreshold do Anti-X não muda com o corte (Psychophage vs Libra
   assert(/≥4/.test(win.renderAttackCycle("fight").textContent));
 });
 
-// --- Stealth: escondido com [IGNORES COVER], mantido com [PSYCHIC] --------------
-test("Lembrete de Stealth some quando a arma tem [IGNORES COVER]", () => {
-  const win = loadApp();
+// --- Stealth: mantido com [IGNORES COVER] e mantido com [PSYCHIC] --------------
+test("Stealth contra [IGNORES COVER]: a cobertura mantém-se (24.18)", () => {
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Intercessor Squad");
   ds.ranged_weapons.find(w => w.name === "Bolt rifle").keywords.push("IGNORES COVER");
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Von Ryan's Leapers");
   const wrap = toHitStep(win, atk, "Bolt rifle", tgt, "shooting", { modelsAttacking: 10, heavyStationary: false });
-  assert(!/Alvo com STEALTH/.test(wrap.textContent), "IGNORES COVER ignora o benefício de cobertura — sem lembrete");
+  assert(/Alvo com STEALTH.*mesmo contra \[IGNORES COVER\]/.test(wrap.textContent), "contra Stealth, IGNORES COVER não tem efeito");
 });
 test("Lembrete de Stealth mantém-se com [PSYCHIC] (ignorar é opcional)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Librarian");
   const tgt = addFullUnit(win, "playerB", "Von Ryan's Leapers");
   const wrap = toHitStep(win, atk, "Smite - witchfire", tgt, "shooting", { modelsAttacking: 1 });

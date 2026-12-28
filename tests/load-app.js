@@ -12,15 +12,27 @@ const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
 
-function loadApp() {
-  const htmlPath = path.join(__dirname, "..", "index.html");
+// opts.legacyUnits: usa as fichas de setembro de 2026 (tests/fixtures) em vez das atuais —
+// só para testar mecanismos do motor que nenhuma ficha atual usa.
+// opts.page: outra página da app (ex: "mesa.html").
+function loadApp(opts) {
+  opts = opts || {};
+  const htmlPath = path.join(__dirname, "..", opts.page || "index.html");
   let html = fs.readFileSync(htmlPath, "utf8");
 
   // jsdom (sem resourceLoader) não carrega <script src> externos — version.js
   // é inline aqui para o bridge/testes poderem ler window.APP_VERSION tal
   // como o browser real o carrega via <script src="./version.js">.
   const versionJs = fs.readFileSync(path.join(__dirname, "..", "version.js"), "utf8");
-  html = html.replace('<script src="./version.js"></script>', "<script>" + versionJs + "</script>");
+  html = html.replace('<script src="./version.js"></script>', () => "<script>" + versionJs + "</script>");
+  // motor.js, pela mesma razão (função no replace: o código tem "$&" e afins).
+  let motorJs = fs.readFileSync(path.join(__dirname, "..", "motor.js"), "utf8");
+  if (opts.legacyUnits) {
+    const fx = fs.readFileSync(path.join(__dirname, "fixtures", "units-2026-09.js"), "utf8");
+    const a = motorJs.indexOf("const RAW_UNITS = {"), b = motorJs.indexOf("\n};\n", a) + 4;
+    motorJs = motorJs.slice(0, a) + fx.slice(fx.indexOf("const RAW_UNITS = {")) + motorJs.slice(b);
+  }
+  html = html.replace('<script src="./motor.js"></script>', () => "<script>" + motorJs + "</script>");
 
   const bridge = "\n<script>\n" +
     "window.__state = state;\n" +

@@ -22,7 +22,7 @@ function sustainedStep(win, atk, tgt, hits) {
 }
 
 test("Gargoyles + Prime, tiro: dois 6 no hit roll → +2 hits automáticos (SUSTAINED HITS 1 propagado pelo líder)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = led(win);
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const wrap = sustainedStep(win, atk, tgt, 10);
@@ -38,7 +38,7 @@ test("Gargoyles + Prime, tiro: dois 6 no hit roll → +2 hits automáticos (SUST
 });
 
 test("Gargoyles sem Prime: mesmos dados, 0 hits extra (sem SUSTAINED HITS)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Gargoyles");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const wrap = sustainedStep(win, atk, tgt, 10);
@@ -48,7 +48,7 @@ test("Gargoyles sem Prime: mesmos dados, 0 hits extra (sem SUSTAINED HITS)", () 
 });
 
 test("Gargoyles + Prime destruído antes do ataque: 0 hits extra (a ability para de valer)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = led(win);
   atk.groups.find(g => g.key === "leader").liveCount = 0; // Prime morto
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
@@ -57,7 +57,7 @@ test("Gargoyles + Prime destruído antes do ataque: 0 hits extra (a ability para
 });
 
 test("Propaga também às armas melee da unidade liderada (não só tiro)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = led(win);
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const melee = win.weaponsForPhase(atk, "fight").find(w => w.name === "Blinding venom");
@@ -67,7 +67,7 @@ test("Propaga também às armas melee da unidade liderada (não só tiro)", () =
 });
 
 test("Se a arma já tiver Sustained Hits com valor maior, mantém-se o maior (nunca soma)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = led(win);
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const ds = win.findDatasheet(win.__library, "Gargoyles");
@@ -83,7 +83,7 @@ test("Se a arma já tiver Sustained Hits com valor maior, mantém-se o maior (nu
 });
 
 test("Winged Tyranid Prime sozinho: sem a aura (regra de Leader — Bug F)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const prime = addFullUnit(win, "playerA", "Winged Tyranid Prime");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const w = win.weaponsForPhase(prime, "fight")[0];
@@ -92,7 +92,7 @@ test("Winged Tyranid Prime sozinho: sem a aura (regra de Leader — Bug F)", () 
 
 // ---------------- Regressão explícita (pedida) ----------------
 test("Regressão: aura de InvSv (Mental Fortress do Librarian) continua a funcionar", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   win.addUnitToPlayer("playerA", win.findDatasheet(win.__library, "Intercessor Squad"), { leaderDs: win.findDatasheet(win.__library, "Librarian") });
   const unit = win.__state.setup.playerA.units[0];
   assertEqual(win.invSvAuraFor(unit).value, 4);

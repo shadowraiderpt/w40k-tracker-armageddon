@@ -18,7 +18,7 @@ function clickButtonWithText(root, text) {
 
 // --- A) Reabrir unidade -----------------------------------------------
 test("Unidade marcada como já atuou desaparece do dropdown, aparece na lista de reabrir, e o botão devolve-a ao normal", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Intercessor Squad");
   addDummyTarget(win, "playerB");
   win.markUnitActedThisPhase(attacker.id);
@@ -52,7 +52,7 @@ function resolveAttackAndEndUnit(win, attacker, target, weaponName, phaseKey, de
 }
 
 test("Desfazer último ataque restaura o alvo, desmarca a arma usada e reabre a unidade atacante", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Intercessor Squad");
   const target = addFullUnit(win, "playerB", "Gretchin");
   const liveBefore = target.groups.find(g => g.key === "main").liveCount;
@@ -74,7 +74,7 @@ test("Desfazer último ataque restaura o alvo, desmarca a arma usada e reabre a 
 });
 
 test("O botão de desfazer só aparece na entrada mais recente do histórico", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Intercessor Squad");
   const target = addFullUnit(win, "playerB", "Gretchin");
 

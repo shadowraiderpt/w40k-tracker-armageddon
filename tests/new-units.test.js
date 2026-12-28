@@ -7,7 +7,7 @@ test("Haruspex e Exocrine existem com os dados confirmados", () => {
   const win = loadApp();
   const h = win.findDatasheet(win.__library, "Haruspex");
   const e = win.findDatasheet(win.__library, "Exocrine");
-  assertEqual(h.points, 125); assertEqual(e.points, 135);
+  assertEqual(h.points, 125); assertEqual(e.points, 145);
   assertEqual(h.stats.T, 11); assertEqual(e.stats.T, 10);
   assertEqual(h.deadlyDemise, "D3"); assertEqual(e.deadlyDemise, "D3");
 });

@@ -20,7 +20,7 @@ function makeSyntheticTarget(win, playerKey, groups) {
 
 // --- Bug 1: Toughness/Move usam o grupo certo, não groups[0] --------------
 test("Bug1 (revisto, regra 19.02): wound roll usa a Toughness dos bodyguards vivos do alvo, não a do líder que vem primeiro na lista", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Termagants");
   makeSyntheticTarget(win, "playerB", [
     { key: "leader", label: "Weak", datasheetName: "A", stats: { T: 3, SV: "3+", W: 2 }, liveCount: 1, initialCount: 1, woundsRemainingOnCurrent: 2 },
@@ -37,7 +37,7 @@ test("Bug1 (revisto, regra 19.02): wound roll usa a Toughness dos bodyguards viv
 });
 
 test("Bug1: Advance roll usa o MENOR Move entre os grupos vivos, não o do primeiro grupo", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = { id: "synthetic-move", datasheetNames: ["A", "B"], label: "Mixed", points: 0, battleshocked: false, disrupted: false,
     groups: [
       { key: "leader", label: "Fast", datasheetName: "A", stats: { M: "12\"", T: 4, SV: "3+", W: 2 }, liveCount: 1, initialCount: 1, woundsRemainingOnCurrent: 2 },
@@ -51,7 +51,7 @@ test("Bug1: Advance roll usa o MENOR Move entre os grupos vivos, não o do prime
 
 // --- Bug 2 (K): perfis alternativos partilham "já usado" -------------------
 test("Bug2: perfis alternativos da mesma arma (profileOf) bloqueiam-se mutuamente", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const librarian = addFullUnit(win, "playerA", "Librarian");
   const intercessors = addFullUnit(win, "playerB", "Intercessor Squad");
   const vanguard = addFullUnit(win, "playerB", "Vanguard Veteran Squad with Jump Packs");
@@ -68,7 +68,7 @@ test("Bug2: perfis alternativos da mesma arma (profileOf) bloqueiam-se mutuament
 
 // --- Bug 3: Overlapping Detonations tinha a condição invertida ------------
 test("Bug3: Overlapping Detonations dá BLAST 1 contra alvos que NÃO são MONSTER/VEHICLE (não o contrário)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Eradicator Squad with Heavy Bolters");
   const rawWeapon = win.weaponsForPhase(attacker, "shooting").find(w => w.name === "Heavy bolter");
 
@@ -83,7 +83,7 @@ test("Bug3: Overlapping Detonations dá BLAST 1 contra alvos que NÃO são MONST
 // lidera, as armas da unidade têm [SUSTAINED HITS 1] (o reroll de 1s do Command
 // phase estava desatualizado e foi removido).
 test("Bug4 (revisto): Alpha Warrior dá SUSTAINED HITS 1 às armas da unidade liderada pelo Winged Tyranid Prime", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const primeDs = win.findDatasheet(win.__library, "Winged Tyranid Prime");
   const gargDs = win.findDatasheet(win.__library, "Gargoyles");
   win.addUnitToPlayer("playerA", gargDs, { leaderDs: primeDs });
@@ -107,14 +107,14 @@ test("Bug4 (revisto): Alpha Warrior dá SUSTAINED HITS 1 às armas da unidade li
 
 // --- Bug 5: Might Is Right (Warboss) ---------------------------------------
 test("Bug5 (revisto): Warboss já NÃO tem meleeHitBonus — Might Is Right passou a +3 A / +2 S ao carregar", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const warboss = addFullUnit(win, "playerA", "Warboss");
   assertEqual(win.unitAuraBonus(warboss, "meleeHitBonus"), 0);
 });
 
 // --- Bug 6 (revisto): Bigboss 11ª — sem Breakin' Heads/Two-handed big choppa ---
 test("Bug6 (revisto): Bigboss tem Big Choppa [PRECISION] A5 S7 AP-2 D2 e Sumfin' to Prove (+1 hit melee da unidade)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const bigboss = addFullUnit(win, "playerA", "Bigboss");
   const melee = win.weaponsForPhase(bigboss, "fight");
   assertEqual(melee.length, 1, "só a Big Choppa");
@@ -134,7 +134,7 @@ function injectFnpAura(win) {
   win.findDatasheet(win.__library, "Psychophage").fnpAura = { value: 6, range: 6 };
 }
 test("Bug7 (mecanismo, campo injetado): fnpAura oferece FNP 6+ (tipo ask) a unidades Tyranids amigas, nunca ao próprio portador", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectFnpAura(win);
   const psy = addFullUnit(win, "playerA", "Psychophage");
   const gauntsReal = addFullUnit(win, "playerA", "Neurogaunts");
@@ -146,7 +146,7 @@ test("Bug7 (mecanismo, campo injetado): fnpAura oferece FNP 6+ (tipo ask) a unid
 });
 
 test("Bug7 (mecanismo, campo injetado): a fnpAura não se aplica a unidades não-Tyranids", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectFnpAura(win);
   addFullUnit(win, "playerA", "Psychophage");
   const intercessorsReal = addFullUnit(win, "playerA", "Intercessor Squad");
@@ -155,7 +155,7 @@ test("Bug7 (mecanismo, campo injetado): a fnpAura não se aplica a unidades não
 });
 
 test("Psychophage 11ª + errata: sem Hyper Regeneration/fnpAura (Neurogaunts sem FNP); mantém FNP 5+ e Deadly Demise 1; keywords MONSTER e SMOKE", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Psychophage");
   assert(!ds.fnpAura && !ds.abilities.join(" ").includes("Hyper Regeneration"), "sem Hyper Regeneration");
   assertEqual(ds.deadlyDemise, 1);
@@ -170,10 +170,10 @@ test("Psychophage 11ª + errata: sem Hyper Regeneration/fnpAura (Neurogaunts sem
 // --- Bug 8: Litany of Hate (Chaplain) --------------------------------------
 // (Bug F, regra 2: Litany of Hate é "while this model is leading a unit" — sozinho não vale.)
 test("Bug8 (revisto): Litany of Hate (meleeWoundBonus 1) só vale com o Chaplain a liderar; sozinho, 0", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const solo = addFullUnit(win, "playerA", "Chaplain with Jump Pack");
   assertEqual(win.unitAuraBonus(solo, "meleeWoundBonus"), 0, "sozinho não lidera");
-  const win2 = loadApp();
+  const win2 = loadApp({ legacyUnits: true });
   win2.addUnitToPlayer("playerA", win2.findDatasheet(win2.__library, "Vanguard Veteran Squad with Jump Packs"), { leaderDs: win2.findDatasheet(win2.__library, "Chaplain with Jump Pack") });
   const unit = win2.__state.setup.playerA.units[0];
   assertEqual(win2.unitAuraBonus(unit, "meleeWoundBonus"), 1, "anexado: +1 ao ferir");
@@ -192,7 +192,7 @@ function injectScaling(win) {
   win.findDatasheet(win.__library, "Weirdboy").scalingWeaponByLedSquad = { weapon: "Power Vomit", ledDatasheet: "Boyz", perModels: 5, sBonusPer: 1, dBonusPer: 1, hazardousAtModels: 10 };
 }
 test("Bug9 (mecanismo, campo injetado): escala S/D com o Nº de Boyz liderados (multiProfile somado corretamente) e ganha HAZARDOUS a 10+", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectScaling(win);
   const weirdboyDs = win.findDatasheet(win.__library, "Weirdboy");
   const boyzDs = win.findDatasheet(win.__library, "Boyz");
@@ -206,7 +206,7 @@ test("Bug9 (mecanismo, campo injetado): escala S/D com o Nº de Boyz liderados (
 });
 
 test("Bug9 (mecanismo, campo injetado): com menos de 5 Boyz liderados, não escala nem ganha HAZARDOUS extra", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectScaling(win);
   const weirdboyDs = win.findDatasheet(win.__library, "Weirdboy");
   const boyzDs = win.findDatasheet(win.__library, "Boyz");
@@ -218,7 +218,7 @@ test("Bug9 (mecanismo, campo injetado): com menos de 5 Boyz liderados, não esca
 });
 
 test("Weirdboy 11ª: Copper Staff e Power Vomit; sem 'Eadbanger nem Waaagh! staff", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const wb = addFullUnit(win, "playerA", "Weirdboy");
   assertEqual(win.weaponsForPhase(wb, "shooting").map(w => w.name).join(","), "Power Vomit");
   assertEqual(win.weaponsForPhase(wb, "fight").map(w => w.name).join(","), "Copper Staff");
@@ -231,7 +231,7 @@ function injectCritMw(win) {
   win.findDatasheet(win.__library, "Painboy").melee_weapons.find(w => w.name === "'Urty syringe").critMortalWounds = { dice: "D6", excludeTargetKeyword: "VEHICLE" };
 }
 test("Bug10 (mecanismo, campo injetado): crítico com 'Urty syringe contra alvo não-VEHICLE aplica D6 mortal wounds extra", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectCritMw(win);
   const attacker = addFullUnit(win, "playerA", "Painboy");
   const target = addFullUnit(win, "playerB", "Gretchin");
@@ -252,7 +252,7 @@ test("Bug10 (mecanismo, campo injetado): crítico com 'Urty syringe contra alvo 
 });
 
 test("Bug10 (mecanismo, campo injetado): contra VEHICLE, não pergunta nada", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   injectCritMw(win);
   const attacker = addFullUnit(win, "playerA", "Painboy");
   const target = addFullUnit(win, "playerB", "Land Speeder");
@@ -267,7 +267,7 @@ test("Bug10 (mecanismo, campo injetado): contra VEHICLE, não pergunta nada", ()
 
 // --- Bug 12: maxModels — nem toda arma está disponível para o grupo todo --
 test("Bug12: Grenade launcher e Chainsword do Intercessor Squad estão limitadas a 1 modelo (sargento)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Intercessor Squad");
   const gl = win.weaponsForPhase(attacker, "shooting").find(w => w.name === "Grenade launcher - frag");
   const cs = win.weaponsForPhase(attacker, "fight").find(w => w.name === "Chainsword");
@@ -276,7 +276,7 @@ test("Bug12: Grenade launcher e Chainsword do Intercessor Squad estão limitadas
 });
 
 test("Bug12: Vanguard Veteran Squad — Heavy bolt pistol até 4 modelos, Plasma pistol só 1", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Vanguard Veteran Squad with Jump Packs");
   const hbp = win.weaponsForPhase(attacker, "shooting").find(w => w.name === "Heavy bolt pistol");
   const pp = win.weaponsForPhase(attacker, "shooting").find(w => w.name === "Plasma pistol - standard");

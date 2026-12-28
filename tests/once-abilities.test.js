@@ -11,14 +11,14 @@ setFile("once-abilities.test.js");
 function textOf(node) { return node ? node.textContent : ""; }
 
 test("Sem Captain em jogo, nenhuma fase mostra o cartão de once-abilities", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Intercessor Squad"); // sem líder
   assertEqual(win.renderOnceAbilitiesCard("combat", "x"), null, "sem onceAbilities no campo, não deve haver cartão");
   assertEqual(win.renderOnceAbilitiesCard("stratagem", "x"), null, "sem onceAbilities no campo, não deve haver cartão");
 });
 
 test("Captain em jogo: Fight phase mostra Finest Hour (combat) e Rites of Battle (stratagem)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Intercessor Squad", { leaderDs: win.findDatasheet(win.__library, "Captain with Relic Shield") });
   const combatCard = win.renderOnceAbilitiesCard("combat", "Combate");
   const stratCard = win.renderOnceAbilitiesCard("stratagem", "Stratagems");
@@ -29,7 +29,7 @@ test("Captain em jogo: Fight phase mostra Finest Hour (combat) e Rites of Battle
 });
 
 test("Marcar Finest Hour como usada (scope battle) mantém-se usada mesmo mudando de ronda", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Intercessor Squad", { leaderDs: win.findDatasheet(win.__library, "Captain with Relic Shield") });
   const unit = win.__state.setup.playerA.units[0];
   const ds = win.findDatasheet(win.__library, "Captain with Relic Shield");
@@ -46,7 +46,7 @@ test("Marcar Finest Hour como usada (scope battle) mantém-se usada mesmo mudand
 });
 
 test("Marcar Rites of Battle como usada (scope battle_round) reseta ao mudar de ronda", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Intercessor Squad", { leaderDs: win.findDatasheet(win.__library, "Captain with Relic Shield") });
   const unit = win.__state.setup.playerA.units[0];
   const ds = win.findDatasheet(win.__library, "Captain with Relic Shield");
@@ -62,7 +62,7 @@ test("Marcar Rites of Battle como usada (scope battle_round) reseta ao mudar de 
 });
 
 test("O cartão de stratagems aparece na Command/Movement/Charge phase, não só na Fight", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   addFullUnit(win, "playerA", "Intercessor Squad", { leaderDs: win.findDatasheet(win.__library, "Captain with Relic Shield") });
   const command = win.renderCommandPhase();
   const movement = win.renderMovementPhase();

@@ -14,15 +14,15 @@ function step(win, atk, wname, tgt, phase, extra) {
   return win.renderAttackCycle(phase);
 }
 
-test("Nota [IGNORES COVER]: texto da 11ª (cobertura = −1 ao BS; não mexe no save)", () => {
-  const win = loadApp();
+test("Nota [IGNORES COVER]: texto da 11ª (cobertura = −1 ao BS; Stealth mantém-na, 24.18)", () => {
+  const win = loadApp({ legacyUnits: true });
   const notes = win.weaponKeywordNotes({ keywords: ["IGNORES COVER"] });
   assertEqual(notes.length, 1);
-  assertEqual(notes[0].text, "Esta arma ignora a cobertura — não apliques o −1 ao BS por o alvo estar coberto (11ª: a cobertura não mexe no save).");
+  assertEqual(notes[0].text, "Esta arma ignora a cobertura — não apliques o −1 ao BS por o alvo estar coberto. Exceção: um alvo com Stealth mantém a cobertura.");
 });
 
 test("Rótulos: Hit (tiro), Wound e Save — a cobertura só aparece no BS", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Termagants");
   const tgt = addFullUnit(win, "playerB", "Intercessor Squad");
   const hit = step(win, atk, "Fleshborer", tgt, "shooting", { step: 1, modelsAttacking: 5 });
@@ -35,14 +35,14 @@ test("Rótulos: Hit (tiro), Wound e Save — a cobertura só aparece no BS", () 
 });
 
 test("Rótulo por defeito dos ajustes já não menciona cobertura", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const step1 = win.renderNumberStep({ title: "x", threshold: 4, stepKey: "t", max: 3, adjust: { value: 0, onChange: () => {} }, onConfirm: () => {} });
   assert(step1.textContent.includes("Ajuste manual (stratagems, abilities):"));
   assert(!/cobertura/i.test(step1.textContent));
 });
 
 test("Intercessor Squad: Close-combat weapon sem PRECISION (datasheet 11ª)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const w = win.weaponsForPhase(atk, "fight").find(x => x.name === "Close-combat weapon");
   assert(w && !win.hasKeyword(w, "PRECISION"), "sem PRECISION");

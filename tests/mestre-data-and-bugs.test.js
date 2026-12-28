@@ -15,7 +15,7 @@ function stepCycle(win, atk, wname, tgt, phase, extra) {
 
 // ---------------- dados ----------------
 test("Todas as unidades têm source, verifiedAt e pointsSource; a versão das regras vem dos dados", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   let n = 0;
   Object.keys(win.__RAW_UNITS).forEach(f => win.__RAW_UNITS[f].forEach(u => {
     n++;
@@ -26,7 +26,7 @@ test("Todas as unidades têm source, verifiedAt e pointsSource; a versão das re
 });
 
 test("Pontos por confirmar: o ⚠️ aparece só nas unidades cujo pointsSource começa por POR CONFIRMAR (mecanismo; as 11 do MFM v1.4 já não têm)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const wb = addFullUnit(win, "playerA", "Warboss");
   const erad = addFullUnit(win, "playerA", "Eradicator Squad with Heavy Bolters");
   assertEqual(win.unitPointsUnconfirmed(wb).length, 0, "Warboss confirmado no MFM v1.4");
@@ -36,7 +36,7 @@ test("Pontos por confirmar: o ⚠️ aparece só nas unidades cujo pointsSource 
 });
 
 test("Space Marines 11ª: Captain W6 GRENADES; Chaplain Absolvor 18\" D2; Ancient FNP só no modelo; Vanguard plasma supercharge A1; Heavy Flamer IGNORES COVER", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const cap = win.findDatasheet(win.__library, "Captain with Relic Shield");
   assertEqual(cap.stats.W, 6);
   ["INFANTRY", "CHARACTER", "GRENADES", "IMPERIUM", "TACTICUS", "CAPTAIN"].forEach(k => assert(cap.keywords.includes(k), "Captain sem " + k));
@@ -52,12 +52,12 @@ test("Space Marines 11ª: Captain W6 GRENADES; Chaplain Absolvor 18\" D2; Ancien
 });
 
 test("Mental Fortress (\"while leading\"): sem InvSv próprio; sozinho não há aura; anexado dá 4+ à unidade, mesmo sem escolta viva", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const lib = win.findDatasheet(win.__library, "Librarian");
   assert(!lib.stats.InvSV, "InvSv vem do Mental Fortress, não do modelo");
   const solo = addFullUnit(win, "playerA", "Librarian");
   assertEqual(win.invSvAuraFor(solo), null, "Bug F regra 2: Leader sozinho não lidera");
-  const win2 = loadApp();
+  const win2 = loadApp({ legacyUnits: true });
   win2.addUnitToPlayer("playerA", win2.findDatasheet(win2.__library, "Intercessor Squad"), { leaderDs: win2.findDatasheet(win2.__library, "Librarian") });
   const unit = win2.__state.setup.playerA.units[0];
   assertEqual(win2.invSvAuraFor(unit).value, 4);
@@ -68,7 +68,7 @@ test("Mental Fortress (\"while leading\"): sem InvSv próprio; sozinho não há 
 });
 
 test("Orks 11ª: Bigboss/Bannernob/Painboy/Weirdboy são Support de Boyz (não Leader)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   ["Bigboss", "Bannernob", "Painboy", "Weirdboy"].forEach(n => {
     const ds = win.findDatasheet(win.__library, n);
     assert((ds.support_for || []).includes("Boyz") && !ds.leader_for, n + " devia ser support_for Boyz");
@@ -77,7 +77,7 @@ test("Orks 11ª: Bigboss/Bannernob/Painboy/Weirdboy são Support de Boyz (não L
 });
 
 test("Orks 11ª: Gretchin Sv6+ OC1; Wartrakks (nome exato) armas 11ª; Boyz S5, Nob W3 e Big choppa A4 CLEAVE 2; Bannernob OC3 sem InvSv", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const g = win.findDatasheet(win.__library, "Gretchin");
   assertEqual(g.stats.SV + "/" + g.stats.OC, "6+/1");
   assert(win.findDatasheet(win.__library, "Wartrakk") === undefined, "o nome antigo Wartrakk já não existe");
@@ -98,7 +98,7 @@ test("Orks 11ª: Gretchin Sv6+ OC1; Wartrakks (nome exato) armas 11ª; Boyz S5, 
 });
 
 test("Big Mek Dakkarig: Blitzkannon BS4+ e +6 A só contra alvos que NÃO são MONSTER/VEHICLE (Blitz Dem Gitz)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const bm = addFullUnit(win, "playerA", "Big Mek Dakkarig");
   const bk = weapon(win, bm, "shooting", "Blitzkannon");
   assertEqual(bk.BS, "4+");
@@ -114,7 +114,7 @@ test("Big Mek Dakkarig: Blitzkannon BS4+ e +6 A só contra alvos que NÃO são M
 
 // ---------------- Painboy: DEVASTATING WOUNDS só contra INFANTRY ----------------
 test("Painboy 'Urty syringe: DEVASTATING WOUNDS só ativo contra INFANTRY (pergunta os críticos vs Gretchin, não vs Land Speeder)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const pb = addFullUnit(win, "playerA", "Painboy");
   const inf = addFullUnit(win, "playerB", "Gretchin");
   const veh = addFullUnit(win, "playerB", "Land Speeder");
@@ -129,7 +129,7 @@ test("Painboy 'Urty syringe: DEVASTATING WOUNDS só ativo contra INFANTRY (pergu
 });
 
 test("Painboy 11ª: sem FNP 5+ nem Hold Still and Say Aargh; Dok's Toolz WS3+ S10", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Painboy");
   assertEqual(win.feelNoPainFor(addFullUnit(win, "playerA", "Painboy")), null);
   assert(!ds.abilities.join(" ").match(/Feel No Pain|Hold Still/));
@@ -139,7 +139,7 @@ test("Painboy 11ª: sem FNP 5+ nem Hold Still and Say Aargh; Dok's Toolz WS3+ S1
 
 // ---------------- Hail of Bolts ----------------
 test("Hail of Bolts: pergunta ao disparar os Bolt rifles; Sim = +2 A (10 modelos: 40 dados); Não = 20; a escolha fica registada", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const t1 = addFullUnit(win, "playerB", "Gretchin");
   const t2 = addFullUnit(win, "playerB", "Termagants");
@@ -166,7 +166,7 @@ test("Hail of Bolts: pergunta ao disparar os Bolt rifles; Sim = +2 A (10 modelos
 });
 
 test("Hail of Bolts (Bug F regra 3): os Bolt rifles do Ancient anexado também ganham +2 A; a Bolt pistol não", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const intDs = win.findDatasheet(win.__library, "Intercessor Squad");
   const ancDs = win.findDatasheet(win.__library, "Ancient");
   win.addUnitToPlayer("playerA", intDs, { supportDs: ancDs });
@@ -187,7 +187,7 @@ test("Hail of Bolts (Bug F regra 3): os Bolt rifles do Ancient anexado também g
 
 // ---------------- Ammo Runts (Boyz) e Boss' Ammo Runt (Warboss) na mesma unidade ----------------
 test("Ammo Runts (Boyz) e Boss' Ammo Runt (Warboss): usos independentes na mesma unidade", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const boyzDs = win.findDatasheet(win.__library, "Boyz");
   const wbDs = win.findDatasheet(win.__library, "Warboss");
   win.addUnitToPlayer("playerA", boyzDs, { leaderDs: wbDs });
@@ -207,7 +207,7 @@ test("Ammo Runts (Boyz) e Boss' Ammo Runt (Warboss): usos independentes na mesma
 
 // ---------------- Disruption Bombardment (Barbgaunts) ----------------
 test("Disruption Bombardment: só 1 unidade INFANTRY escolhida pelo atacante; alvo não-INFANTRY nunca fica disrupted", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Barbgaunts");
   const inf = addFullUnit(win, "playerB", "Termagants");
   const veh = addFullUnit(win, "playerB", "Land Speeder");
@@ -225,7 +225,7 @@ test("Disruption Bombardment: só 1 unidade INFANTRY escolhida pelo atacante; al
 
 // ---------------- Bug C: Deadly Demise depois do FNP ----------------
 test("Bug C: Psychophage com dano letal mas FNP que o salva — Deadly Demise não é perguntado; sem sucessos, é", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Psychophage");
   const key = tgt.groups[0].key;
@@ -244,13 +244,13 @@ test("Bug C: Psychophage com dano letal mas FNP que o salva — Deadly Demise n�
   };
   let wrap = setup();
   assert(/Feel No Pain .* (quantos passaram|sucessos por instância)/.test(wrap.textContent), "FNP vem primeiro");
-  assert(!/a unidade foi destruída/.test(wrap.textContent), "Deadly Demise ainda não");
+  assert(!/o modelo foi destruído/.test(wrap.textContent), "Deadly Demise ainda não");
   wrap = answer(10); // 10 sucessos → 0 de dano efetivo
-  assert(!/a unidade foi destruída/.test(wrap.textContent), "o FNP salvou o modelo — sem Deadly Demise");
+  assert(!/o modelo foi destruído/.test(wrap.textContent), "o FNP salvou o modelo — sem Deadly Demise");
   assertEqual(win.__state.cycle.deadByGroup[key], 0);
   setup();
   wrap = answer(0);
-  assert(/a unidade foi destruída/.test(wrap.textContent), "sem sucessos de FNP a unidade morre — pergunta o Deadly Demise");
+  assert(/o modelo foi destruído/.test(wrap.textContent), "sem sucessos de FNP a unidade morre — pergunta o Deadly Demise");
 });
 
 // ---------------- Bug D: ordem de alocação ----------------
@@ -260,7 +260,7 @@ function arrows(wrap, labelPart) {
   return { up: btns[0], down: btns[1] };
 }
 test("Bug D: Captain + Intercessor Squad como alvo — o Captain não pode passar à frente dos Intercessors", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const capDs = win.findDatasheet(win.__library, "Captain with Relic Shield");
   const intDs = win.findDatasheet(win.__library, "Intercessor Squad");
   win.addUnitToPlayer("playerB", intDs, { leaderDs: capDs });
@@ -275,7 +275,7 @@ test("Bug D: Captain + Intercessor Squad como alvo — o Captain não pode passa
 });
 
 test("Bug D: grupo não-CHARACTER com modelo ferido tem de ir primeiro", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const groups = [
     { key: "a", label: "A", liveCount: 5, stats: { W: 2 }, woundsRemainingOnCurrent: 2 },
     { key: "b", label: "B", liveCount: 3, stats: { W: 2 }, woundsRemainingOnCurrent: 1 },
@@ -291,7 +291,7 @@ test("Bug D: grupo não-CHARACTER com modelo ferido tem de ir primeiro", () => {
 
 // ---------------- Bug E: fnpScope ----------------
 test("Bug E: Ancient + Intercessors — dano alocado aos Intercessors não dá FNP (só o Ancient tem FNP); dano no Ancient dá", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const intDs = win.findDatasheet(win.__library, "Intercessor Squad");
   const ancDs = win.findDatasheet(win.__library, "Ancient");
   win.addUnitToPlayer("playerB", intDs, { supportDs: ancDs });

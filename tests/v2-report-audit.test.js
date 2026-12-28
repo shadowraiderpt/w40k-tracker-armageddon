@@ -12,10 +12,10 @@ const { loadApp, addFullUnit, weaponByName, setupCycle, addDummyTarget } = requi
 setFile("v2-report-audit.test.js");
 
 test("Bug A continua corrigido: needsAttacksRollStep não depende de attacksBonus", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   // Prova direta pela fonte, não só pelo comportamento — o relatório citou
   // a linha exata da condição antiga.
-  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "motor.js"), "utf8");
   assert(/const needsAttacksRollStep = !attackIsFixed;/.test(src), "a condição devia ser só !attackIsFixed, sem && attacksBonus !== 0");
   assert(!/needsAttacksRollStep = !attackIsFixed && attacksBonus/.test(src), "a condição antiga (dependente do bónus) não devia existir mais no ficheiro");
 });
@@ -23,7 +23,7 @@ test("Bug A continua corrigido: needsAttacksRollStep não depende de attacksBonu
 test("Bug B continua corrigido: Smite do Librarian (tem [PSYCHIC]) oferece FNP do Psychic Hood a outra unidade com a mesma ability", () => {
   // Cenário do próprio relatório: "ataque com [PSYCHIC] vs unidade com
   // Psychic Hood" devia OFERECER o FNP — testamos com dois Librarians.
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Librarian");
   // BOX_LIMITS para "Librarian" é 1, partilhado entre os dois jogadores —
   // não dá para addFullUnit(playerB, "Librarian") também. Constrói-se o
@@ -54,7 +54,7 @@ test("Bug B continua corrigido: Smite do Librarian (tem [PSYCHIC]) oferece FNP d
 });
 
 test("HAZARDOUS já tem mecanismo completo (não só uma nota) — não é um keyword em falta", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Vanguard Veteran Squad with Jump Packs");
   const target = addDummyTarget(win, "playerB");
   const weaponIdx = weaponByName(win, attacker, "shooting", "Plasma pistol - supercharge");
@@ -65,13 +65,13 @@ test("HAZARDOUS já tem mecanismo completo (não só uma nota) — não é um ke
 });
 
 test("IGNORES COVER agora tem nota de lembrete (WEAPON_KEYWORD_NOTES)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const notes = win.weaponKeywordNotes({ keywords: ["IGNORES COVER"] });
   assert(notes.length === 1 && /cobertura/i.test(notes[0].text), "devia haver uma nota sobre cobertura para IGNORES COVER");
 });
 
 test("multiProfile: Boyz (Boss Nob+Boyz) com Bannernob anexado — Shoota dos Boyz soma os 2 perfis, Shoota do Bannernob conta só 1", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const boyzDs = win.findDatasheet(win.__library, "Boyz");
   const bannernobDs = win.findDatasheet(win.__library, "Bannernob");
   win.addUnitToPlayer("playerA", boyzDs, { supportDs: bannernobDs });
@@ -89,7 +89,7 @@ test("multiProfile: Boyz (Boss Nob+Boyz) com Bannernob anexado — Shoota dos Bo
 // (Pedido Mestre 28/09/2026: o Bannernob 11ª já não tem InvSv nem a aura; a aura
 // de InvSv é agora testada com o Mental Fortress do Librarian — invSvAura 4.)
 test("Aura de InvSv (Mental Fortress do Librarian) aplica-se à unidade Intercessor Squad + Librarian toda", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const intDs = win.findDatasheet(win.__library, "Intercessor Squad");
   const libDs = win.findDatasheet(win.__library, "Librarian");
   win.addUnitToPlayer("playerA", intDs, { leaderDs: libDs });
@@ -98,7 +98,7 @@ test("Aura de InvSv (Mental Fortress do Librarian) aplica-se à unidade Interces
   assert(aura && aura.value === 4, "devia haver uma aura de InvSv 4+ (Mental Fortress) aplicável a toda a unidade");
 });
 test("Bannernob 11ª: sem InvSv e sem aura; OC 3", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Bannernob");
   assert(!ds.stats.InvSV, "Bannernob não tem InvSv na 11ª");
   assertEqual(ds.stats.OC, 3);
@@ -109,7 +109,7 @@ test("Bannernob 11ª: sem InvSv e sem aura; OC 3", () => {
 });
 
 test("Bug G: PSYKER estava em falta em todas as unidades com arma [PSYCHIC] — Anti-Psyker do Psychophage nunca disparava", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   ["Librarian", "Weirdboy", "Neurotyrant"].forEach(name => {
     const ds = win.findDatasheet(win.__library, name);
     assert(ds.keywords.includes("PSYKER"), name + " tem arma [PSYCHIC] mas não tinha a keyword de unidade PSYKER");
@@ -117,7 +117,7 @@ test("Bug G: PSYKER estava em falta em todas as unidades com arma [PSYCHIC] — 
 });
 
 test("Bug G corrigido: Anti-Psyker 4+ do Psychophage aplica-se de facto contra o Librarian (tem PSYKER)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const attacker = addFullUnit(win, "playerA", "Psychophage");
   const target = addFullUnit(win, "playerB", "Librarian");
   const weaponIdx = weaponByName(win, attacker, "fight", "Talons and betentacled maw");
@@ -130,7 +130,7 @@ test("Bug G corrigido: Anti-Psyker 4+ do Psychophage aplica-se de facto contra o
 
 // (11ª: o Captain tem GRENADES — o texto do Stratagem aceita EXPLOSIVES ou GRENADES.)
 test("Bug H: Captain/Chaplain/Ancient/Intercessor Squad têm EXPLOSIVES ou GRENADES, como o texto do Stratagem já dizia", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   ["Captain with Relic Shield", "Chaplain with Jump Pack", "Ancient", "Intercessor Squad"].forEach(name => {
     const ds = win.findDatasheet(win.__library, name);
     assert(ds.keywords.includes("EXPLOSIVES") || ds.keywords.includes("GRENADES"), name + " devia ter EXPLOSIVES ou GRENADES (o texto do Stratagem Explosives já afirmava isto)");
@@ -138,7 +138,7 @@ test("Bug H: Captain/Chaplain/Ancient/Intercessor Squad têm EXPLOSIVES ou GRENA
 });
 
 test("Ripper Swarms tem a keyword SWARM, não INFANTRY", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ds = win.findDatasheet(win.__library, "Ripper Swarms");
   assert(ds.keywords.includes("SWARM"), "Ripper Swarms devia ter a keyword SWARM");
   assert(!ds.keywords.includes("INFANTRY"), "Ripper Swarms não devia ter a keyword INFANTRY");

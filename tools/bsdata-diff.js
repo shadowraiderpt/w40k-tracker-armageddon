@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/bsdata-diff.js — compara os dados da app (RAW_UNITS em index.html) com o
+// tools/bsdata-diff.js — compara os dados da app (RAW_UNITS em motor.js) com o
 // BSData 11ª (github.com/BSData/wh40k-11e). NUNCA altera nada: só escreve
 // tools/bsdata-diff-report.md. Corre-se à mão quando o Gonçalo decide atualizar:
 //
@@ -91,10 +91,10 @@ function addProfile(p, depth, out, nameOverride) {
 
 // -------------------------------------------------------------- app data ----
 function loadAppData() {
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "motor.js"), "utf8");
   const a = html.indexOf("const RAW_UNITS = {");
   const b = html.indexOf("\n};", a);
-  if (a < 0 || b < 0) throw new Error("RAW_UNITS não encontrado em index.html");
+  if (a < 0 || b < 0) throw new Error("RAW_UNITS não encontrado em motor.js");
   return new Function(html.slice(a, b + 3) + "\nreturn RAW_UNITS;")();
 }
 

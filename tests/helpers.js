@@ -48,6 +48,7 @@ function setupCycle(win, { attacker, weaponIdx, target, phaseKey, modelsAttackin
   c.weaponIdx = weaponIdx;
   c.targetId = target.id;
   c.step = 1;
+  c.askHitAnswer = false; // Bolter Discipline: "não" por defeito (os testes dela respondem à parte)
   if (modelsAttacking !== undefined) c.modelsAttacking = modelsAttacking;
   if (attacksRolled !== undefined) c.attacksRolled = attacksRolled;
   if (heavyStationary !== undefined) c.heavyStationary = heavyStationary;

@@ -30,7 +30,7 @@ function withFnpTermagants(win) {
 
 // ---------------- Bug B ----------------
 test("Bug B: 3 instâncias D2 vs W1, sucessos 2/1/0 → 2 mortos", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const { atk, tgt } = withFnpTermagants(win);
   stepCycle(win, atk, "Bolt pistol", tgt, "shooting", { step: 5, hits: 3, modelsAttacking: 3 });
   win.allocateDamage(tgt, [2, 2, 2]);
@@ -42,7 +42,7 @@ test("Bug B: 3 instâncias D2 vs W1, sucessos 2/1/0 → 2 mortos", () => {
 });
 
 test("Bug B: 3 instâncias D2 vs W1, sucessos 1/1/1 → 3 mortos (cada instância fica com d=1, que ainda mata W1)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const { atk, tgt } = withFnpTermagants(win);
   stepCycle(win, atk, "Bolt pistol", tgt, "shooting", { step: 5, hits: 3, modelsAttacking: 3 });
   win.allocateDamage(tgt, [2, 2, 2]);
@@ -51,7 +51,7 @@ test("Bug B: 3 instâncias D2 vs W1, sucessos 1/1/1 → 3 mortos (cada instânci
 });
 
 test("Bug B: Psychophage 4×D2 com sucessos [1,1,1,0] → fica com 5/10 wounds (dano efetivo 1+1+1+2)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Psychophage");
   const key = tgt.groups[0].key;
@@ -64,7 +64,7 @@ test("Bug B: Psychophage 4×D2 com sucessos [1,1,1,0] → fica com 5/10 wounds (
 });
 
 test("Bug B: Psychophage (W10) a levar 8 de dano — o FNP agora é oferecido mesmo sem mortes", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const atk = addFullUnit(win, "playerA", "Intercessor Squad");
   const tgt = addFullUnit(win, "playerB", "Psychophage");
   stepCycle(win, atk, "Bolt pistol", tgt, "shooting", { step: 5, hits: 1, modelsAttacking: 1 });
@@ -74,7 +74,7 @@ test("Bug B: Psychophage (W10) a levar 8 de dano — o FNP agora é oferecido me
 });
 
 test("Bug B: todas as instâncias com d=1 → um único passo 'quantos passaram?' (cada sucesso evita 1 wound)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const { atk, tgt } = withFnpTermagants(win);
   stepCycle(win, atk, "Bolt pistol", tgt, "shooting", { step: 5, hits: 5, modelsAttacking: 5 });
   win.allocateDamage(tgt, [1, 1, 1, 1, 1]);
@@ -89,7 +89,7 @@ test("Bug B: todas as instâncias com d=1 → um único passo 'quantos passaram?
 });
 
 test("Bug B: o FNP aplica-se também às instâncias de Devastating Wounds (mortal wounds)", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const { atk, tgt } = withFnpTermagants(win);
   stepCycle(win, atk, "Bolt pistol", tgt, "shooting", { step: 5, hits: 2, modelsAttacking: 2 });
   // 1 instância de DW (D2) + 1 save falhado (D1) — ordem: DW primeiro
@@ -99,7 +99,7 @@ test("Bug B: o FNP aplica-se também às instâncias de Devastating Wounds (mort
 });
 
 test("Bug B: FNP respeita fnpScope 'model' — instâncias alocadas a outro grupo não aparecem", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const intDs = win.findDatasheet(win.__library, "Intercessor Squad");
   const ancDs = win.findDatasheet(win.__library, "Ancient");
   win.addUnitToPlayer("playerB", intDs, { supportDs: ancDs });
@@ -116,7 +116,7 @@ test("Bug B: FNP respeita fnpScope 'model' — instâncias alocadas a outro grup
 });
 
 test("Bug B: Hazardous — o FNP (Psychic Hood, unidade a liderar) também cobre as mortal wounds; cada sucesso evita 1 MW", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   win.addUnitToPlayer("playerA", win.findDatasheet(win.__library, "Intercessor Squad"), { leaderDs: win.findDatasheet(win.__library, "Librarian") });
   const atk = win.__state.setup.playerA.units[0];
   const tgt = addDummyTarget(win, "playerB");
@@ -136,7 +136,7 @@ test("Bug B: Hazardous — o FNP (Psychic Hood, unidade a liderar) também cobre
 
 // ---------------- Bug F ----------------
 test("Bug F: Support só pode existir anexado — o setup não deixa adicioná-lo sozinho", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const ancient = win.findDatasheet(win.__library, "Ancient");
   const item = win.renderDsPickerItem(ancient, win.__state.setup.playerA, "playerA");
   assert(!Array.from(item.querySelectorAll("button")).some(b => /Adicionar/.test(b.textContent)), "sem botão Adicionar");
@@ -148,7 +148,7 @@ test("Bug F: Support só pode existir anexado — o setup não deixa adicioná-l
 });
 
 test("Bug F: Chaplain sozinho vs Boyz → sem +1 ao ferir (Litany); anexado ao Vanguard → com +1, mesmo sem Vanguard vivos", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const chap = addFullUnit(win, "playerA", "Chaplain with Jump Pack");
   const boyz = addFullUnit(win, "playerB", "Boyz");
   const woundChips = () => {
@@ -156,7 +156,7 @@ test("Bug F: Chaplain sozinho vs Boyz → sem +1 ao ferir (Litany); anexado ao V
     return win.renderAttackCycle("fight").textContent;
   };
   assert(!/ao ferir \(melee, permanente\)/.test(woundChips()), "sozinho: sem Litany");
-  const win2 = loadApp();
+  const win2 = loadApp({ legacyUnits: true });
   win2.addUnitToPlayer("playerA", win2.findDatasheet(win2.__library, "Vanguard Veteran Squad with Jump Packs"), { leaderDs: win2.findDatasheet(win2.__library, "Chaplain with Jump Pack") });
   const unit = win2.__state.setup.playerA.units[0];
   const b2 = addFullUnit(win2, "playerB", "Boyz");
@@ -170,7 +170,7 @@ test("Bug F: Chaplain sozinho vs Boyz → sem +1 ao ferir (Litany); anexado ao V
 });
 
 test("Bug F: Winged Tyranid Prime sozinho não dá SUSTAINED HITS 1 (Alpha Warrior é 'while leading')", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const prime = addFullUnit(win, "playerA", "Winged Tyranid Prime");
   const tgt = addDummyTarget(win, "playerB");
   const w = win.conditionalWeaponKeywords(prime, win.weaponsForPhase(prime, "fight")[0], tgt);
@@ -178,21 +178,21 @@ test("Bug F: Winged Tyranid Prime sozinho não dá SUSTAINED HITS 1 (Alpha Warri
 });
 
 test("Bug F regra 3: Tide of Muscle (Boyz) dá Lethal Hits ao charge também às armas do Warboss anexado; sozinho o Warboss não tem", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   win.addUnitToPlayer("playerA", win.findDatasheet(win.__library, "Boyz"), { leaderDs: win.findDatasheet(win.__library, "Warboss") });
   const unit = win.__state.setup.playerA.units[0];
   const wbWeapon = win.weaponsForPhase(unit, "fight").find(w => w.sourceDatasheet === "Warboss");
   assert(win.chargeLethalHitsAbility(wbWeapon, "fight", unit), "com Boyz vivos, as armas do Warboss têm Lethal Hits ao carregar");
   unit.groups.filter(g => g.key !== "leader").forEach(g => { g.liveCount = 0; });
   assert(!win.chargeLethalHitsAbility(wbWeapon, "fight", unit), "sem Boyz vivos, deixa de valer");
-  const win2 = loadApp();
+  const win2 = loadApp({ legacyUnits: true });
   const solo = addFullUnit(win2, "playerA", "Warboss");
   assert(!win2.chargeLethalHitsAbility(win2.weaponsForPhase(solo, "fight")[0], "fight", solo), "Warboss sozinho: sem Tide of Muscle");
 });
 
 // ---------------- Boyz (datasheet 11ª) ----------------
 test("Boyz 11ª: sem Kombi-shoota/Kombi-rokkit/Kustom shoota; com Big Shoota, Rokkit Launcha (Busta/Blasta) e Burna", () => {
-  const win = loadApp();
+  const win = loadApp({ legacyUnits: true });
   const b = addFullUnit(win, "playerA", "Boyz");
   const names = win.weaponsForPhase(b, "shooting").map(w => w.name);
   assertEqual(names.join(","), "Slugga,Shoota,Big Shoota,Rokkit Launcha - Busta,Rokkit Launcha - Blasta,Burna");
