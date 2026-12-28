@@ -258,7 +258,7 @@ test("Exércitos prontos: cabem nas miniaturas que há, têm Warlord com CP e po
     assert(win.findDatasheet(win.__library, a.units[0][2]).warlordCp, "Warlord com CP"); assertEqual(mesa(win).warlord.playerA, String(p.units[0].id));
     assertEqual(win.playerTotalPoints(p), win.eval("armyPoints(EXERCITOS[" + i + "])")); (pts[a.size] = pts[a.size] || []).push(win.playerTotalPoints(p));
   });
-  assertEqual(JSON.stringify(pts), JSON.stringify({ "Rápido": [490, 490, 490], "Grande": [640, 645, 640] }));
+  assertEqual(JSON.stringify(pts), JSON.stringify({ "Rápido": [490, 490, 490], "Médio": [640, 645, 640] }));
 });
 
 test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e não deixa repetir as mesmas miniaturas", () => {
