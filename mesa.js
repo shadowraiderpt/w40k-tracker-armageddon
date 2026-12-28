@@ -1121,13 +1121,18 @@ const OVERLAYS = {
 // ---------------------------------------------------------------------------
 const givesCp = u => u.datasheetNames.some(n => (findDatasheet(library, n) || {}).warlordCp);
 const cpText = u => givesCp(u) ? " (+1 CP por ronda)" : "";
+// Quantas miniaturas pôr na mesa: "12 miniaturas: 11 Neurogaunts e 1 Neurotyrant".
+function sizeText(u) {
+  const n = u.groups.reduce((s, g) => s + g.initialCount, 0), parts = u.groups.slice().sort((a, b) => b.initialCount - a.initialCount).map(g => g.initialCount + " " + short(g.datasheetName));
+  return n + (n === 1 ? " miniatura" : " miniaturas") + (parts.length > 1 ? ": " + parts.slice(0, -1).join(", ") + " e " + parts[parts.length - 1] : "");
+}
 function setupView() {
   const col = pk => {
     const p = state.setup[pk], inp = h("input"); inp.value = p.name || ""; inp.placeholder = pk === "playerA" ? "Nome do jogador 1" : "Nome do jogador 2"; inp.setAttribute("aria-label", inp.placeholder); inp.oninput = () => { p.name = inp.value.trim(); }; inp.onchange = render;
     return h("div", "stack", null, [inp, row(h("h2", "", playerTotalPoints(p) + " pontos"), h("span", "sec", p.units.length ? facOf(pk) : "")),
       ...p.units.map(u => {
         const isChar = targetHasUnitKeyword(u, "CHARACTER"), wl = String(M().warlord[pk]) === String(u.id);
-        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
+        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), h("p", "gold", sizeText(u)), row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
           btn(inReserve(u) ? "Na reserva" : "Pôr na reserva", "small" + (inReserve(u) ? " on" : ""), () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
           btn("Tirar", "small quiet", () => { p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));
       }), h("div", "row even", null, [btn("Exército pronto", p.units.length ? "" : "gold-b", () => { ui.over = { kind: "ready", pk }; }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })])]);

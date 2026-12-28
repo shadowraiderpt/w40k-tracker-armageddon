@@ -322,6 +322,14 @@ test("Wartrakks disparam as duas armas; a Land Speeder só uma das duas do meio"
   assert(run(ids.wt, "Kustom Shoota", "Multi-busta Launcha") > 0); assertEqual(run(ids.ls, "Onslaught gatling cannon", "Pyrecannon"), 0);
 });
 
+test("Preparar o jogo: cada unidade diz quantas miniaturas tem, com o líder à parte", () => {
+  const win = loadApp({ page: "mesa.html" });
+  const a = win.eval("EXERCITOS").find(x => x.size === "Rápido" && x.faction === "Tyranids");
+  win.loadArmy(a, "playerA"); win.render(); const t = text(win);
+  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "20 miniaturas", "3 miniaturas", "5 miniaturas"].forEach(x => assert(t.includes(x), x));
+  assert(/(^|\D)1 miniatura(?!s)/.test(t), "Psychophage");
+});
+
 test("Palavras das armas: todas as que existem nas fichas têm explicação", () => {
   const win = loadApp({ page: "mesa.html" });
   const known = Object.keys(win.eval("PALAVRAS_ARMA")), miss = new Set();
