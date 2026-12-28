@@ -166,6 +166,29 @@ const AJUDA = {
   "consol": ["Quem lutou mexe-se até 3\", para o inimigo mais próximo ou para um objetivo.", "Se com isso alguém entrou em combate, junta as duas unidades aqui."],
   "turn-end": ["Marca os pontos que a app pedir. Nem todas as rondas pedem.", "Cumpriste a missão secundária? Toca nos pontos que fizeste.", "Depois é a vez do outro jogador."],
 };
+// Palavras entre [ ] das armas (core rules 24). X é o número que vem na arma.
+const PALAVRAS_ARMA = {
+  "RAPID FIRE": "A metade do alcance ou menos, mais X ataque por arma. Num alcance de 24\", é até 12\".",
+  "HEAVY": "+1 para acertar se a unidade andou 3\" ou menos neste turno, não está em combate e não entrou na mesa neste turno.",
+  "ASSAULT": "Pode disparar mesmo depois de avançar.",
+  "BLAST": "Mais X ataque por cada 5 modelos do alvo. Boa contra grupos grandes. Não pode ter como alvo quem está em combate.",
+  "CLOSE-QUARTERS": "Arma curta, como uma pistola. É a única que dispara quando a unidade está em combate. Fora disso, cada modelo escolhe: ou dispara esta, ou as outras.",
+  "CLEAVE": "Mais X ataque por cada 5 modelos do alvo, se atacar só essa unidade.",
+  "MELTA": "A metade do alcance ou menos, mais X de dano.",
+  "TORRENT": "Acerta sempre. Não se lança para acertar.",
+  "HAZARDOUS": "No fim do ataque, lança 1 dado por cada arma destas. Com 1 ou 2, a tua própria unidade sofre dano.",
+  "DEVASTATING WOUNDS": "Cada 6 ao ferir passa sem save.",
+  "LETHAL HITS": "Cada 6 ao acertar fere logo, sem lançar.",
+  "SUSTAINED HITS": "Cada 6 ao acertar dá mais X acertos.",
+  "TWIN-LINKED": "Podes repetir os dados que não feriram.",
+  "PRECISION": "Podes acertar no CHARACTER que está dentro da unidade.",
+  "PSYCHIC": "Um ataque psíquico. Pode ignorar o que lhe piora o acertar.",
+  "IGNORES COVER": "O alvo não ganha nada por estar tapado.",
+  "EXTRA ATTACKS": "Ataca com esta e também com a arma principal.",
+  "ANTI": "Contra esse tipo de alvo, o número indicado ou mais fere sempre.",
+  "LANCE": "+1 para ferir se a unidade fez charge neste turno.",
+  "INDIRECT FIRE": "Pode disparar a um alvo que não vê, mas acerta pior.",
+};
 const PALAVRAS = [
   ["VP", "pontos de vitória. Ganha quem tiver mais no fim."], ["CP", "moedas para pagar stratagems."], ["Stratagem", "um truque que se paga com CP."],
   ["M", "quanto anda."], ["T", "resistência."], ["SV", "o número para se salvar."], ["W", "vidas de cada modelo."], ["LD", "o número para passar o battle-shock."], ["OC", "quanto cada modelo conta num objetivo."],

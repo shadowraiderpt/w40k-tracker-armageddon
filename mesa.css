@@ -109,6 +109,7 @@ details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;c
 .wpn .prof{font-weight:600;white-space:nowrap;}
 .wpn .prof i{font-style:normal;color:var(--text-sec);font-weight:500;margin-left:9px;}
 .wpn .kw{grid-column:1/-1;font-size:15px;color:var(--text-sec);font-weight:500;}
+.wpn:disabled{opacity:.7;background:none;}
 .wpn.on{background:#4a3c10;border:2px solid var(--gold);color:var(--text);} .wpn.on .kw,.wpn.on .prof i{color:#e8dfc0;}
 .q{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .q .yn{display:flex;gap:8px;} .q .yn button{min-width:78px;}

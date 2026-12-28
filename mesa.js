@@ -382,10 +382,24 @@ function availModels(u, w, extra) {
     const busy = uses.filter(x => x.melee && x.keys.some(k => keys.includes(k))).reduce((s, x) => s + x.n, 0);
     left = Math.min(left, attackingGroupsFor(u, w).reduce((s, g) => s + g.liveCount, 0) - busy);
   }
+  // [CLOSE-QUARTERS] 24.07: cada modelo dispara essas armas ou as outras, nunca as duas.
+  if (w.range !== "Melee" && !weaponSourceIsMV(w)) left = Math.min(left, attackingGroupsFor(u, w).reduce((s, g) => s + g.liveCount, 0) - otherKind(uses, w, keys));
   return Math.max(0, left);
 }
+// Modelos que já dispararam com o outro tipo de arma (pistola contra as restantes).
+function otherKind(uses, w, keys) {
+  const by = {};
+  uses.filter(x => !x.fight && !!x.cq !== isCloseQuarters(w) && x.keys.some(k => keys.includes(k))).forEach(x => { by[x.wid] = (by[x.wid] || 0) + x.n; });
+  return Math.max(0, ...Object.values(by));
+}
+function cqBlocked(u, w) {
+  if (w.range === "Melee" || availModels(u, w) > 0) return null;
+  const wid = weaponIdentity(w), own = usesOf(u.id).filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0);
+  if (own >= _maxModels(u, w)) return null; // já disparou: sai da lista
+  return isCloseQuarters(w) ? "Estes modelos já dispararam outra arma. Cada um usa a pistola ou as outras, não as duas." : "Estes modelos já dispararam a pistola. Cada um usa a pistola ou as outras, não as duas.";
+}
 function useRecord(u, w, n) {
-  return { wid: weaponIdentity(w), n: n > 0 ? n : 999, melee: w.range === "Melee" && !hasKeyword(w, "EXTRA ATTACKS"), keys: attackingGroupsFor(u, w).map(g => g.key) };
+  return { wid: weaponIdentity(w), n: n > 0 ? n : 999, fight: w.range === "Melee", cq: isCloseQuarters(w), melee: w.range === "Melee" && !hasKeyword(w, "EXTRA ATTACKS"), keys: attackingGroupsFor(u, w).map(g => g.key) };
 }
 maxModelsAttacking = (u, w) => availModels(u, w);
 isWeaponUsed = (id, w) => { const u = findInstance(id); return !u || availModels(u, w) <= 0; };
@@ -466,6 +480,16 @@ function wpnBtn(u, w, i, phaseKey) {
   b.appendChild(h("span", "kw", [availModels(u, w) + (availModels(u, w) === 1 ? " modelo" : " modelos"), w.range !== "Melee" ? w.range : "", kw].filter(Boolean).join(" · ")));
   return b;
 }
+function weaponWords(ws) {
+  const seen = {};
+  ws.forEach(w => (w.keywords || []).forEach(k => {
+    const base = Object.keys(PALAVRAS_ARMA).find(p => k === p || k.startsWith(p + " ") || k.startsWith(p + "-")) || (k === "PISTOL" ? "CLOSE-QUARTERS" : null); if (!base || seen[k]) return;
+    const n = (k.match(/ (\d+)$/) || [])[1] || "1";
+    seen[k] = PALAVRAS_ARMA[base].replace(/ X\b/g, " " + n).replace(/(\d+) ataque\b/, (m, x) => x + (x === "1" ? " ataque" : " ataques")).replace(/ 1 acertos/, " 1 acerto");
+  }));
+  const ks = Object.keys(seen); if (!ks.length) return h("span");
+  return h("details", "", null, [h("summary", "", "O que quer dizer " + ks.slice(0, 2).map(k => "[" + k + "]").join(", ") + (ks.length > 2 ? "..." : "") + "?"), ...ks.map(k => h("p", "", null, [h("b", "gold", "[" + k + "] "), document.createTextNode(seen[k])]))]);
+}
 renderPicker = (instances, phaseKey) => {
   const c = state.cycle, u = c.attackerId ? real(c.attackerId) : null;
   if (!u) return h("div");
@@ -484,7 +508,13 @@ renderPicker = (instances, phaseKey) => {
 
   if (c.weaponIdx === "") {
     wrap.appendChild(h("h3", "", "Com que arma?"));
-    free.forEach(([w, i]) => wrap.appendChild(wpnBtn(u, w, i, phaseKey)));
+    const usable = free.map(([, i]) => i), shown = [];
+    weapons.forEach((w, i) => {
+      if (usable.includes(i)) { shown.push(w); wrap.appendChild(wpnBtn(u, w, i, phaseKey)); return; }
+      const why = phaseKey === "shooting" ? cqBlocked(u, w) : null; if (!why) return;
+      const b = wpnBtn(u, w, i, phaseKey); b.disabled = true; b.querySelector(".kw").textContent = why; wrap.appendChild(b);
+    });
+    wrap.appendChild(weaponWords(shown));
     return wrap;
   }
   const base = weapons[c.weaponIdx];

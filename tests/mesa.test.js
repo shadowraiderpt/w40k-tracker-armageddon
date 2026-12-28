@@ -258,6 +258,37 @@ test("Save: pergunta quantos se salvaram e o motor recebe os que falharam, no to
   roll("saves", [6, 1, 1, 1]); hit(step(), /^Confirmar 1$/); assertEqual(got, 3);
 });
 
+test("[CLOSE-QUARTERS]: quem disparou o bolt rifle já não dispara a pistola, e fica a cinzento com a razão", () => {
+  const { win, ids } = game(squads);
+  goto(win, "shoot"); tap(win, /Intercessor/);
+  const x = win.findInstance(ids.sm), ws = win.weaponsForPhase(x, "shooting"), get = re => ws.find(w => re.test(w.name));
+  const rifle = get(/^Bolt rifle - focused/), pistol = get(/^Bolt pistol/), gren = get(/^Grenade launcher - krak/), all = win.maxModelsAttacking(x, rifle);
+  win.__state.cycle.modelsAttacking = all - 2; win.markWeaponUsed(ids.sm, rifle);
+  assertEqual(win.maxModelsAttacking(x, pistol), 2, "sobram os que não dispararam");
+  win.__state.cycle.modelsAttacking = 2; win.markWeaponUsed(ids.sm, rifle);
+  assertEqual(win.maxModelsAttacking(x, pistol), 0); assert(win.maxModelsAttacking(x, gren) > 0, "o lança-granadas não é pistola");
+  win.__state.cycle.weaponIdx = ""; win.render();
+  const b = [...main(win).querySelectorAll(".wpn")].find(e => /^Bolt pistol/.test(e.textContent));
+  assert(b.disabled && /a pistola ou as outras/.test(b.textContent), b.textContent);
+  assert(/\[RAPID FIRE 1\] A metade do alcance ou menos, mais 1 ataque por arma/.test(main(win).textContent), "explica as palavras");
+});
+
+test("[CLOSE-QUARTERS] ao contrário: quem disparou a pistola já não usa o bolt rifle; os que sobram usam", () => {
+  const { win, ids } = game(squads);
+  goto(win, "shoot"); tap(win, /Intercessor/);
+  const x = win.findInstance(ids.sm), ws = win.weaponsForPhase(x, "shooting"), get = re => ws.find(w => re.test(w.name));
+  const all = win.maxModelsAttacking(x, get(/^Bolt rifle - focused/));
+  win.__state.cycle.modelsAttacking = 3; win.markWeaponUsed(ids.sm, get(/^Bolt pistol/));
+  assertEqual(win.maxModelsAttacking(x, get(/^Bolt rifle - saturation/)), all - 3);
+});
+
+test("Palavras das armas: todas as que existem nas fichas têm explicação", () => {
+  const win = loadApp({ page: "mesa.html" });
+  const known = Object.keys(win.eval("PALAVRAS_ARMA")), miss = new Set();
+  win.eval("FACTIONS"); [].concat(...Object.values(win.eval("RAW_UNITS"))).forEach(d => (d.ranged_weapons || []).concat(d.melee_weapons || []).forEach(w => (w.keywords || []).forEach(k => { if (k !== "PISTOL" && !known.some(p => k === p || k.startsWith(p + " ") || k.startsWith(p + "-"))) miss.add(k); })));
+  assertEqual([...miss].join(), "");
+});
+
 test("HEAVY: a pergunta é pela positiva; moveu-se mais de 3 polegadas acerta com 3+, não se moveu acerta com 2+", () => {
   [["Sim", "3+"], ["Não", "2+"]].forEach(([ans, need]) => {
     const { win, ids } = game(squads);
