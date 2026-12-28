@@ -246,4 +246,28 @@ test("Limpar tudo: pede confirmação, tira as unidades dos dois, guarda os nome
   click(win, /^Desfazer$/); assertEqual(st.setup.playerA.units.length + st.setup.playerB.units.length, 2); assert(mesa(win).started);
 });
 
+test("Exércitos prontos: cabem nas miniaturas que há, têm Warlord com CP e pontos quase iguais em cada tamanho", () => {
+  const pts = {};
+  loadApp({ page: "mesa.html" }).eval("EXERCITOS").forEach((a, i) => {
+    const win = loadApp({ page: "mesa.html" });
+    a.units.forEach(([n, , l, s]) => { const d = win.findDatasheet(win.__library, n); if (l) assert(win.leadersFor(d).some(x => x.name === l), l); if (s) assert(win.supportersFor(d).some(x => x.name === s), s); });
+    win.eval("loadArmy(EXERCITOS[" + i + "],'playerA')"); win.render();
+    const p = win.__state.setup.playerA, models = p.units.reduce((s, x) => s + win.totalInitial(x), 0);
+    assertEqual(p.units.length, a.units.length); assertEqual(models, a.units.reduce((s, x) => s + x[1] + (x[2] ? 1 : 0) + (x[3] ? 1 : 0), 0), a.faction + " " + a.size);
+    Object.keys(win.eval("BOX_LIMITS")).forEach(n => assert(win.remainingCount(win.findDatasheet(win.__library, n)) >= 0, n));
+    assert(win.findDatasheet(win.__library, a.units[0][2]).warlordCp, "Warlord com CP"); assertEqual(mesa(win).warlord.playerA, String(p.units[0].id));
+    assertEqual(win.playerTotalPoints(p), win.eval("armyPoints(EXERCITOS[" + i + "])")); (pts[a.size] = pts[a.size] || []).push(win.playerTotalPoints(p));
+  });
+  assertEqual(JSON.stringify(pts), JSON.stringify({ "Rápido": [490, 490, 490], "Grande": [640, 645, 640] }));
+});
+
+test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e não deixa repetir as mesmas miniaturas", () => {
+  const win = loadApp({ page: "mesa.html" }); add(win, "playerA", "Boyz"); win.render();
+  const open = i => { [...win.document.querySelectorAll("button")].filter(b => b.textContent === "Exército pronto")[i].click(); };
+  const choose = () => [...win.document.querySelectorAll(".over button")].filter(b => b.textContent === "Escolher");
+  open(0); choose()[0].click(); assertEqual(win.__state.setup.playerA.units.length, 4); assert(win.__state.setup.playerA.units.every(x => x.faction === "Space Marines"));
+  open(1); assertEqual(choose().map(b => +b.disabled).join(""), "100100"); choose()[1].click();
+  assertEqual(win.__state.setup.playerB.units.length, 4); click(win, /^Começa/); assert(mesa(win).started);
+});
+
 run();

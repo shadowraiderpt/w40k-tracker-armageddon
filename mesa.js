@@ -983,7 +983,35 @@ function clearAll() {
   state.game.mesa = Object.assign(freshMesa(), { level });
   state.cycle = emptyCycle(); ui.over = null; ui.confirm = null;
 }
+// Exércitos prontos
+const armyNames = a => [].concat(...a.units.map(([n, k, l, sp]) => [[n, k]].concat(l ? [[l, 1]] : [], sp ? [[sp, 1]] : [])));
+// Miniaturas que o outro jogador já está a usar e que faltam para este exército.
+function armyMissing(a, pk) {
+  const need = {}; armyNames(a).forEach(([n, k]) => { need[n] = (need[n] || 0) + k; });
+  const used = n => unitsOf(OTHER[pk]).reduce((t, u) => t + u.groups.filter(g => g.datasheetName === n).reduce((x, g) => x + g.initialCount, 0), 0);
+  return Object.keys(need).filter(n => used(n) + need[n] > BOX_LIMITS[n]);
+}
+function loadArmy(a, pk) {
+  unitsOf(pk).forEach(u => { delete M().reserves[u.id]; });
+  state.setup[pk].units = [];
+  const ds = n => n ? findDatasheet(library, n) : null;
+  a.units.forEach(([n, count, leader, support]) => addUnitToPlayer(pk, ds(n), { leaderDs: ds(leader), supportDs: ds(support), count: squadSizing(ds(n)).adjustable ? count : null }));
+  M().warlord[pk] = String(unitsOf(pk)[0].id);
+  ui.over = null;
+}
+const armyPoints = a => { const k = {}; return armyNames(a).reduce((t, [n, c]) => { k[n] = (k[n] || 0) + 1; return t + dsPointsFor(findDatasheet(library, n), c, k[n]).points; }, 0); };
 const OVERLAYS = {
+  ready: () => {
+    const pk = ui.over.pk;
+    return [row(h("h1", "", "Exército pronto para " + pname(pk)), closeBtn()),
+      h("p", "sec", (unitsOf(pk).length ? "Troca o que lá está agora. " : "") + "Joguem os dois com o mesmo tamanho. Depois ainda podes juntar ou tirar unidades."),
+      ...["Rápido", "Grande"].map(size => stack(h("h2", "", size), ...EXERCITOS.filter(a => a.size === size).map(a => {
+        const miss = armyMissing(a, pk);
+        return panel(row(h("h3", "", a.faction), h("span", "gold", armyPoints(a) + " pontos"), btn("Escolher", "gold-b", () => loadArmy(a, pk), miss.length)),
+          h("p", "", a.text), h("p", "sec", a.units.map(([n, c, l, sp]) => (c > 1 ? c + " " : "") + short(n) + (l || sp ? " com " + [l, sp].filter(Boolean).map(short).join(" e ") : "")).join(", ") + "."),
+          miss.length ? h("p", "sec", pname(OTHER[pk]) + " já está a usar estas miniaturas.") : null);
+      })))];
+  },
   strat: () => {
     const now = s => ["playerA", "playerB"].some(pk => stratRelevant(s, pk));
     const list = ESTRATAGEMAS.filter(s => learned(s.name)).sort((a, b) => now(b) - now(a));
@@ -1048,7 +1076,7 @@ function setupView() {
         return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), row(isChar ? btn(wl ? "Warlord" : "É o Warlord?", "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
           btn(inReserve(u) ? "Na reserva" : "Pôr na reserva", "small" + (inReserve(u) ? " on" : ""), () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
           btn("Tirar", "small quiet", () => { p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));
-      }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })]);
+      }), h("div", "row even", null, [btn("Exército pronto", p.units.length ? "" : "gold-b", () => { ui.over = { kind: "ready", pk }; }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })])]);
   };
   const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
   return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo"), ["playerA", "playerB"].some(pk => unitsOf(pk).length) ? btn("Limpar tudo", "small quiet", () => { ui.over = { kind: "menu", sureAll: true }; }) : null]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
@@ -1092,7 +1120,7 @@ function dock() {
   if (!M().started) {
     d.appendChild(btn("Menu", "quiet", () => { ui.over = { kind: "menu" }; }));
     const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
-    d.appendChild(h("span", "ask", ready ? "Tudo na mesa? Quem joga primeiro?" : "Adiciona unidades aos dois jogadores."));
+    d.appendChild(h("span", "ask", ready ? "Tudo na mesa? Quem joga primeiro?" : "Escolhe um exército pronto ou adiciona unidades, para os dois jogadores."));
     if (ready) ["playerA", "playerB"].forEach(pk => d.appendChild(btn("Começa " + pname(pk), "primary", () => startGame(pk))));
     return d;
   }
