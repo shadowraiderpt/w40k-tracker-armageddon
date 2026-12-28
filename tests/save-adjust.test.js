@@ -15,7 +15,7 @@ function toSaveStep(win, attacker, weaponName, target, phaseKey) {
 }
 function explainText(wrap) {
   const nodes = Array.from(wrap.querySelectorAll(".step-hint"));
-  const n = nodes.find(el => /→/.test(el.textContent));
+  const n = nodes.find(el => /→|feres com/.test(el.textContent));
   return n ? n.textContent : null;
 }
 function bigNumber(wrap) { return wrap.querySelector(".threshold-number").textContent; }
@@ -28,7 +28,7 @@ test("Sv 3+ AP-1, sem InvSv, ajuste +1 → 3+", () => {
   win.__state.cycle.saveAdjust = 1;
   const wrap = win.renderAttackCycle("fight");
   assertEqual(bigNumber(wrap), "3+");
-  assertEqual(explainText(wrap), "Sv 3+ com AP-1 → 4+, ajuste +1 → 3+");
+  assertEqual(explainText(wrap), "Save 3+ com Armour Penetration -1 → 4+, ajuste +1 → 3+");
 });
 
 test("Sv 4+ AP-3, sem ajuste, sem save possível (já existia, não pode partir)", () => {
@@ -36,7 +36,7 @@ test("Sv 4+ AP-3, sem ajuste, sem save possível (já existia, não pode partir)
   const atk = addFullUnit(win, "playerA", "Land Speeder");
   const tgt = addFullUnit(win, "playerB", "Bigboss");
   const wrap = toSaveStep(win, atk, "Stormfury missile launcher", tgt, "shooting");
-  assertEqual(explainText(wrap), "Sv 4+ com AP-3 → 7+, não há save possível");
+  assertEqual(explainText(wrap), "Save 4+ com Armour Penetration -3 → 7+, não há save possível");
 });
 
 test("Sv 4+ AP-3, ajuste +1 → 6+ (o save volta a ser possível)", () => {
@@ -47,7 +47,7 @@ test("Sv 4+ AP-3, ajuste +1 → 6+ (o save volta a ser possível)", () => {
   win.__state.cycle.saveAdjust = 1;
   const wrap = win.renderAttackCycle("shooting");
   assertEqual(bigNumber(wrap), "6+");
-  assertEqual(explainText(wrap), "Sv 4+ com AP-3 → 7+, ajuste +1 → 6+");
+  assertEqual(explainText(wrap), "Save 4+ com Armour Penetration -3 → 7+, ajuste +1 → 6+");
 });
 
 test("Sv 3+ AP-3, InvSv 4+, ajuste +1 → usa InvSv 4+ (ajuste nunca toca na InvSv)", () => {
@@ -58,7 +58,7 @@ test("Sv 3+ AP-3, InvSv 4+, ajuste +1 → usa InvSv 4+ (ajuste nunca toca na Inv
   win.__state.cycle.saveAdjust = 1;
   const wrap = win.renderAttackCycle("shooting");
   assertEqual(bigNumber(wrap), "4+");
-  assertEqual(explainText(wrap), "Sv 3+ com AP-3 → 6+, ajuste +1 → 5+; InvSv 4+ não é afetada pela AP → usa 4+");
+  assertEqual(explainText(wrap), "Save 3+ com Armour Penetration -3 → 6+, ajuste +1 → 5+; Invulnerable Save 4+ não muda com o Armour Penetration → usa 4+");
 });
 
 test("Sv 2+ sem AP, ajuste +1 fica preso no piso de 2+ (1 natural falha sempre)", () => {
@@ -69,7 +69,7 @@ test("Sv 2+ sem AP, ajuste +1 fica preso no piso de 2+ (1 natural falha sempre)"
   win.__state.cycle.saveAdjust = 1;
   const wrap = win.renderAttackCycle("fight");
   assertEqual(bigNumber(wrap), "2+");
-  assertEqual(explainText(wrap), "Sv 2+ com AP0 → 2+", "no piso, o ajuste não muda nada e não devia ser mencionado");
+  assertEqual(explainText(wrap), "Save 2+ com Armour Penetration 0 → 2+", "no piso, o ajuste não muda nada e não devia ser mencionado");
 });
 
 test("Sv 3+ AP-1, ajuste -1 (piora) → 5+", () => {
@@ -80,7 +80,7 @@ test("Sv 3+ AP-1, ajuste -1 (piora) → 5+", () => {
   win.__state.cycle.saveAdjust = -1;
   const wrap = win.renderAttackCycle("fight");
   assertEqual(bigNumber(wrap), "5+");
-  assertEqual(explainText(wrap), "Sv 3+ com AP-1 → 4+, ajuste -1 → 5+");
+  assertEqual(explainText(wrap), "Save 3+ com Armour Penetration -1 → 4+, ajuste -1 → 5+");
 });
 
 test("Ajuste sem limite de ±1: +3 aplica-se por inteiro (não é travado a +1 como o BS/WS)", () => {

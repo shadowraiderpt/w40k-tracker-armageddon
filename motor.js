@@ -1040,11 +1040,11 @@ function thresholdText(t) {
 // limiar final (efeito de ANTI-X, ajuste manual ou aura) for diferente do
 // puro S vs T, acrescenta a diferença em vez de reformular a frase toda.
 function woundCompareText(s, t) {
-  if (s >= t * 2) return "S" + s + " é o dobro ou mais de T" + t + " → 2+";
-  if (s > t) return "S" + s + " é maior que T" + t + " → 3+";
-  if (s === t) return "S" + s + " igual a T" + t + " → 4+";
-  if (s * 2 <= t) return "T" + t + " é o dobro ou mais de S" + s + " → 6+";
-  return "S" + s + " é menor que T" + t + " → 5+";
+  if (s >= t * 2) return "Strength " + s + " é o dobro ou mais de Toughness " + t + ": feres com 2+";
+  if (s > t) return "Strength " + s + " é maior que Toughness " + t + ": feres com 3+";
+  if (s === t) return "Strength " + s + " é igual a Toughness " + t + ": feres com 4+";
+  if (s * 2 <= t) return "Toughness " + t + " é o dobro ou mais de Strength " + s + ": feres com 6+";
+  return "Strength " + s + " é menor que Toughness " + t + ": feres com 5+";
 }
 // antiApplies/antiInfo (opcional): ANTI-X não é um "ajuste" ao limiar — é uma
 // regra à parte (um wound roll não modificado ≥ Y é sempre critical wound,
@@ -1083,15 +1083,15 @@ function woundExplainLine(weapon, targetT, effWoundThreshold, antiApplies, antiI
 function saveExplainLine(sv, apValue, inv, adjust) {
   const modified = sv + Math.abs(apValue || 0);
   const effModified = adjust ? Math.max(2, modified - adjust) : modified;
-  let base = "Sv " + sv + "+ com AP" + (apValue || 0) + " → " + modified + "+";
+  let base = "Save " + sv + "+ com Armour Penetration " + (apValue || 0) + " → " + modified + "+";
   if (effModified !== modified) {
     base += ", ajuste " + (adjust > 0 ? "+" : "") + adjust + " → " + effModified + "+";
   }
   if (inv === null || inv === undefined) {
     return effModified > 6 ? base + ", não há save possível" : base;
   }
-  if (inv < effModified) return base + "; InvSv " + inv + "+ não é afetada pela AP → usa " + inv + "+";
-  return base + "; melhor que a InvSv " + inv + "+ → usa " + effModified + "+";
+  if (inv < effModified) return base + "; Invulnerable Save " + inv + "+ não muda com o Armour Penetration → usa " + inv + "+";
+  return base + "; melhor que o Invulnerable Save " + inv + "+ → usa " + effModified + "+";
 }
 // Nome completo de uma estatística abreviada, para mostrar por extenso nos
 // passos do ciclo de ataque em vez de só "S", "T", "SV"... Mantido em
