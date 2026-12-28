@@ -57,6 +57,14 @@ test("Avançar: a app lembra-se e avisa que não dispara sem [ASSAULT] nem faz c
   assert(x);
 });
 
+test("Combat Doctrines desligadas: não aparecem na Command phase, nem no Captain, nem na ajuda", () => {
+  const { win } = game(w => { add(w, "playerA", "Intercessor Squad", { leader: "Captain with Relic Shield" }); add(w, "playerB", "Boyz"); });
+  goto(win, "cmd-start");
+  assert(!/doctrine/i.test(text(win)), "command");
+  assertEqual(win.eval("mainAb.acumen('playerA')"), null);
+  assert(!/doctrine/i.test(win.eval("JSON.stringify(AJUDA)")), "ajuda");
+});
+
 test("Contra-ataque: charge com sucesso, luta, e a app chama logo a unidade atacada", () => {
   const { win, ids } = game(squads);
   goto(win, "charge"); tap(win, /Intercessor/); tap(win, /^9$/); tap(win, /Boyz/); tap(win, /^Chegou/);

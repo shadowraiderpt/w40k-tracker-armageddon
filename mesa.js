@@ -788,7 +788,7 @@ const ingressers = () => !learned("Rapid Ingress") ? [] : unitsOf(opp()).filter(
 const smokers = () => onTable(opp()).filter(u => targetHasUnitKeyword(u, "SMOKE") && canTarget(u));
 const shadowSource = pk => onTable(pk).find(u => u.datasheetNames.some(n => datasheetLiveInUnit(u, n) && (findDatasheet(library, n).abilities || []).some(a => /Shadow in the Warp/.test(a))));
 const mainAb = {
-  acumen: pk => { const u = unitWith(pk, "Captain with Relic Shield"); return u && !M().daily["acumen" + T()] ? u : null; },
+  acumen: pk => { if (!USA_DOUTRINAS) return null; const u = unitWith(pk, "Captain with Relic Shield"); return u && !M().daily["acumen" + T()] ? u : null; },
   surgery: pk => { const u = unitWith(pk, "Painboy"); return u && !M().healed[T()] ? u : null; },
   neuroloid: pk => { const u = unitWith(pk, "Neurotyrant"); return u && !M().daily["neuroloid" + T()] ? u : null; },
   neural: pk => { const u = unitWith(pk, "Neurolictor"); return u && !M().daily["neural" + T()] ? u : null; },
@@ -809,7 +809,7 @@ const STEPS = [
     },
     view: () => {
       const pk = act(), out = stack(), g = state.game, d = M().doctrine[pk];
-      if (facOf(pk) === "Space Marines") {
+      if (USA_DOUTRINAS && facOf(pk) === "Space Marines") {
         const now = armyDoctrine(pk);
         out.appendChild(panel(h("h2", "", "Combat Doctrines"), h("p", "", now ? now + " Doctrine ativa até à tua próxima Command phase." : "Escolhe uma para o exército, ou nenhuma. Cada uma só se usa 1 vez por batalha."),
           ...Object.keys(DOUTRINAS).map(n => h("div", "q", null, [stack(h("b", "", n), h("span", "sec", DOUTRINAS[n])), btn(now === n ? "Ativa" : d.used.includes(n) ? "Já usada" : "Usar", now === n ? "on" : "", () => { d.used.push(n); d.active = { name: n, from: T() }; }, !!now || d.used.includes(n))]))));
@@ -1039,7 +1039,7 @@ const OVERLAYS = {
         g.stats.W > 1 ? h("div", "adj", null, [h("span", "", "Wounds do modelo ferido"), h("div", "ctl", null, [btn("−", "", () => fix(g, "woundsRemainingOnCurrent", -1, 1, g.stats.W)), h("b", "", g.woundsRemainingOnCurrent + "/" + g.stats.W), btn("+", "", () => fix(g, "woundsRemainingOnCurrent", 1, 1, g.stats.W))])]) : null)),
       row(btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), btn(inReserve(u) ? "Está na mesa" : "Está na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
         moveOf(u) ? btn("Apagar o movimento", "small", () => { delete M().moves[T()][u.id]; }) : null, chargeOf(u) ? btn("Apagar o charge", "small", () => { delete M().charges[T()][u.id]; }) : null),
-      h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt])];
+      h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).filter(a => USA_DOUTRINAS || !/combat doctrine/.test(a)).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt])];
   },
   score: () => [row(h("h1", "", "Pontos e CP"), closeBtn()), ...["playerA", "playerB"].map(pk => h("div", "adj", null, [h("span", "", "CP de " + pname(pk)), h("div", "ctl", null, [btn("−", "", () => { state.setup[pk].cp = Math.max(0, state.setup[pk].cp - 1); }), h("b", "", String(state.setup[pk].cp)), btn("+", "", () => { state.setup[pk].cp += 1; })])])),
     vpPad("playerA", "Correção"), vpPad("playerB", "Correção"),
