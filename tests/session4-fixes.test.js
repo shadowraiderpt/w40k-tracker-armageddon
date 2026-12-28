@@ -19,7 +19,7 @@ function makeSyntheticTarget(win, playerKey, groups) {
 }
 
 // --- Bug 1: Toughness/Move usam o grupo certo, não groups[0] --------------
-test("Bug1: wound roll usa a MAIOR Toughness entre os grupos vivos do alvo, não a do primeiro grupo", () => {
+test("Bug1 (revisto, regra 19.02): wound roll usa a Toughness dos bodyguards vivos do alvo, não a do líder que vem primeiro na lista", () => {
   const win = loadApp();
   const attacker = addFullUnit(win, "playerA", "Termagants");
   makeSyntheticTarget(win, "playerB", [
@@ -33,7 +33,7 @@ test("Bug1: wound roll usa a MAIOR Toughness entre os grupos vivos do alvo, não
   win.renderAttackCycle("shooting");
   c.hits = 5; c.step = 2;
   const wrap = win.renderAttackCycle("shooting");
-  assert(/Precisas de 5\+ para ferir/.test(wrap.textContent), 'S5 vs T8 (maior T) devia pedir 5+, não 3+ (S5 vs T3, o groups[0] errado): "' + wrap.querySelector("h3").textContent + '"');
+  assert(/Precisas de 5\+ para ferir/.test(wrap.textContent), 'S5 vs T8 (T dos bodyguards) devia pedir 5+, não 3+ (S5 vs T3, o groups[0] errado): "' + wrap.querySelector("h3").textContent + '"');
 });
 
 test("Bug1: Advance roll usa o MENOR Move entre os grupos vivos, não o do primeiro grupo", () => {

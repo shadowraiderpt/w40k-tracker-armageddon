@@ -3310,12 +3310,12 @@ function renderAttackCycle(phaseKey) {
   const hitRollModifiersRaw = c.hitAdjust + heavyBonus + ammoRuntBonusValue + meleeHitBonusValue + nodeLashHitValue - damagedPenaltyValue - suppressedPenaltyValue - engagedPenaltyValue - sabHitPenaltyValue;
   const hitRollModifiersTotal = Math.max(-1, Math.min(1, hitRollModifiersRaw));
   const effHitThreshold = hitThreshold === null ? null : Math.max(2, Math.min(7, hitThreshold - c.bsAdjust - hitRollModifiersTotal));
-  // Toughness da unidade-alvo: a maior Toughness entre os grupos vivos, não
-  // a do primeiro grupo da lista (que só por coincidência costuma ser a
-  // mais alta, ex: Neurotyrant — numa Attached Unit com um líder mais
-  // frágil que a tropa isto dava a Toughness errada).
+  // Toughness da unidade-alvo (regra 19.02): a mais alta entre os BODYGUARDS
+  // vivos. A do leader/support só conta quando já não há bodyguards vivos.
   const targetLiveGroups = target.groups.filter(g => g.liveCount > 0);
-  const targetT = Math.max(...(targetLiveGroups.length ? targetLiveGroups : target.groups).map(g => Number(g.stats.T)));
+  const targetBodyguards = targetLiveGroups.filter(g => g.key !== "leader" && g.key !== "support");
+  const toughnessGroups = targetBodyguards.length ? targetBodyguards : (targetLiveGroups.length ? targetLiveGroups : target.groups);
+  const targetT = Math.max(...toughnessGroups.map(g => Number(g.stats.T)));
   const rawWoundT = woundThreshold(weapon.S, targetT);
   const woundT = antiApplies ? Math.min(rawWoundT, antiInfo.threshold) : rawWoundT;
   // Regra 11ª: um wound roll nunca é modificado mais de -1/+1 no TOTAL,
