@@ -60,8 +60,6 @@ const LEMBRETES_UNIDADE = [
   { ds: "Von Ryan's Leapers", step: "setup", side: "x", text: "Infiltrators: podem começar fora da tua zona, a mais de 8\" da zona inimiga e dos inimigos." },
 ];
 
-// Desligadas a pedido (28/12/2026): ainda estão a aprender o básico. Para voltarem, pôr true.
-const USA_DOUTRINAS = false;
 const DOUTRINAS = {
   "Assault": "Avançar não impede o charge.",
   "Devastator": "As armas de tiro têm [ASSAULT]: podem disparar depois de avançar.",
@@ -151,7 +149,7 @@ const AJUDA_PREPARAR = [
   "No fim, em baixo, toca em quem joga primeiro.",
 ];
 const AJUDA = {
-  "cmd-start": ["A app já somou +1 CP aos dois e tirou a missão secundária.", "Se aparecer um poder do exército, como o Waaagh!, decide se o usas agora.", "Lê a missão secundária e segue em frente."],
+  "cmd-start": ["A app já somou +1 CP aos dois e tirou a missão secundária.", "Se aparecer um poder do exército, como as Combat Doctrines ou o Waaagh!, decide se o usas agora.", "Lê a missão secundária e segue em frente."],
   "cmd-shock": ["As unidades que perderam metade ou mais têm de provar que aguentam.", "Lança 2 dados, soma e toca no resultado.", "Se falhar, fica battle-shocked: não conta para objetivos."],
   "cmd-abil": ["Poderes que só se usam nesta fase, como a cura do Painboy.", "Usa os que quiseres e segue."],
   "cmd-end": ["Aqui contam-se os pontos dos objetivos.", "Conta quantos controlas, com o de tua casa, e toca no número.", "Um objetivo é de quem lá tem mais OC somado."],
