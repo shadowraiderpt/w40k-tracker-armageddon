@@ -34,6 +34,10 @@ function loadApp(opts) {
   }
   html = html.replace('<script src="./motor.js"></script>', () => "<script>" + motorJs + "</script>");
 
+  ["regras.js", "mesa.js"].forEach(f => {
+    html = html.replace('<script src="./' + f + '"></script>', () => "<script>" + fs.readFileSync(path.join(__dirname, "..", f), "utf8") + "</script>");
+  });
+
   const bridge = "\n<script>\n" +
     "window.__state = state;\n" +
     "window.__library = library;\n" +
@@ -47,6 +51,7 @@ function loadApp(opts) {
   const dom = new JSDOM(html, {
     url: "http://localhost/",
     runScripts: "dangerously",
+    beforeParse: opts.beforeParse,
   });
   return dom.window;
 }

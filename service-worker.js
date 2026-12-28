@@ -19,6 +19,7 @@ const PRECACHE_URLS = [
   "./index.html",
   "./version.js",
   "./motor.js",
+  "./regras.js",
   "./mesa.html",
   "./mesa.css",
   "./mesa.js",
@@ -52,7 +53,7 @@ const PRECACHE_URLS = [
   "./unit_photos/vanguard-veteran-squad-with-jump-packs.jpg",
   "./unit_photos/von-ryan-s-leapers.jpg",
   "./unit_photos/warboss.jpg",
-  "./unit_photos/wartrakk.jpg",
+  "./unit_photos/wartrakks.jpg",
   "./unit_photos/weirdboy.jpg",
   "./unit_photos/winged-tyranid-prime.jpg",
 ];

@@ -25,7 +25,7 @@ precisas de converter nada.
 | Weirdboy | `weirdboy.jpg` |
 | Boyz | `boyz.jpg` |
 | Gretchin | `gretchin.jpg` |
-| Wartrakk | `wartrakk.jpg` |
+| Wartrakks | `wartrakks.jpg` |
 | Big Mek Dakkarig | `big-mek-dakkarig.jpg` |
 
 Nota: só fotos tuas das miniaturas que possuis — nunca artes oficiais da

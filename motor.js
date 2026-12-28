@@ -626,11 +626,11 @@ const STRATAGEMS = [
   { name: "Explosives", cost: 1, phases: ["shooting"],
     when: "A tua Shooting phase",
     effect: "Unidade amiga com keyword EXPLOSIVES/GRENADES, unengaged, elegível para disparar, que não avançou: escolhe um modelo com essa keyword, escolhe uma unidade inimiga unengaged a 8\" e visível, rola 6D6 — cada 4+ causa 1 mortal wound.",
-    note: "Só unidades com keyword EXPLOSIVES ou GRENADES (Captain, Chaplain, Ancient e Intercessor Squad têm esta keyword)." },
+    note: "Só unidades com keyword EXPLOSIVES ou GRENADES." },
   { name: "Crushing Impact", cost: 1, phases: ["charge"],
     when: "A tua Charge phase, logo depois de uma unidade MONSTER/VEHICLE terminar um charge",
     effect: "Escolhes a unidade inimiga engaged e um modelo teu engaged com ela; rolas dados = Toughness desse modelo — cada 1 causa 1 mortal wound à tua unidade, cada 5+ causa 1 mortal wound ao inimigo (máx. 6).",
-    note: "Só unidades MONSTER/VEHICLE (Big Mek Dakkarig, Wartrakk e Land Speeder qualificam-se)." },
+    note: "Só unidades MONSTER/VEHICLE (os Wartrakks são MOUNTED: não contam)." },
   { name: "Rapid Ingress", cost: 1, phases: ["movement"],
     when: "Fim da Movement phase do adversário",
     effect: "Uma unidade amiga em strategic reserves (exceto AIRCRAFT) faz um ingress move.",
@@ -1596,6 +1596,8 @@ function emptyCycle() {
     // assim que os críticos são confirmados — antes de se saber os saves
     // normais, que continuam a passar por save roll.
     critWounds: null, critInstances: null, critInstancesByGroup: null,
+    // Fire Overwatch (snap shooting).
+    snap: false,
     // SUSTAINED HITS X: quantos dos hits confirmados foram um 6 não
     // modificado — cada um gera X hits automáticos adicionais.
     sustainedHits: null,
@@ -2555,6 +2557,7 @@ function renderChargePhase() {
 // ---------------------------------------------------------------------------
 function renderSetup() {
   const wrap = el("div");
+  wrap.appendChild(el("button", { class: "primary", text: "Abrir a app nova, para jogar à mesa", onclick: () => { window.location.href = "mesa.html"; } }));
 
   const grid = el("div", { class: "grid2" });
   grid.appendChild(renderPlayerColumn("A", state.setup.playerA));
@@ -3203,7 +3206,8 @@ function renderAttackCycle(phaseKey) {
 
   const isTorrent = phaseKey === "shooting" && hasKeyword(weapon, "TORRENT");
   const isDevWounds = hasKeyword(weapon, "DEVASTATING WOUNDS") && !(weapon.devastatingWoundsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) && (!weapon.devastatingWoundsOnlyTargets || weapon.devastatingWoundsOnlyTargets.some(k => targetHasUnitKeyword(target, k)));
-  const sustainedX = !isTorrent && hasKeyword(weapon, "SUSTAINED HITS") ? keywordValue(weapon, "SUSTAINED HITS") : null;
+  // c.snap (15.09, Fire Overwatch): só acerta com 6 natural, sem críticos nem rerolls.
+  const sustainedX = !isTorrent && !c.snap && hasKeyword(weapon, "SUSTAINED HITS") ? keywordValue(weapon, "SUSTAINED HITS") : null;
   // HEAVY: +1 ao hit roll se a unidade não se moveu mais de 3" este turno —
   // condição física respondida pelo jogador antes do passo de hits.
   const isHeavy = !isTorrent && hasKeyword(weapon, "HEAVY");
@@ -3261,7 +3265,7 @@ function renderAttackCycle(phaseKey) {
   // lethalHitsExceptTargets) OU a ability condicional a charge (Vanguard).
   const weaponLethalHits = hasKeyword(weapon, "LETHAL HITS") && !(weapon.lethalHitsExceptTargets || []).some(k => targetHasUnitKeyword(target, k));
   const bustedLethal = !!(state.game.busted && state.game.busted.turn === turnIndex() && String(state.game.busted.targetId) === String(target.id) && datasheetHasUnitKeyword(weapon.sourceDatasheet, "SPEED FREEKS"));
-  const lethalHitsActive = weaponLethalHits || bustedLethal || (!!chargeLethalHitsText && c.chargedThisTurn === true);
+  const lethalHitsActive = !c.snap && (weaponLethalHits || bustedLethal || (!!chargeLethalHitsText && c.chargedThisTurn === true));
   // ANTI-X Y+: se o alvo tiver a keyword X (confirmado automaticamente via
   // datasheet, nunca perguntado — não depende de nada físico na mesa),
   // qualquer wound roll ≥ Y é sempre critical wound, mesmo abaixo do
@@ -3281,7 +3285,7 @@ function renderAttackCycle(phaseKey) {
   // final é limitado a 2+ (1 natural falha sempre) / 7 (auto-falha).
   const hitRollModifiersRaw = c.hitAdjust + heavyBonus + ammoRuntBonusValue + askHitValue + meleeHitBonusValue + nodeLashHitValue - damagedPenaltyValue - suppressedPenaltyValue - engagedPenaltyValue - sabHitPenaltyValue;
   const hitRollModifiersTotal = Math.max(-1, Math.min(1, hitRollModifiersRaw));
-  const effHitThreshold = hitThreshold === null ? null : Math.max(2, Math.min(7, hitThreshold - c.bsAdjust - hitRollModifiersTotal));
+  const effHitThreshold = hitThreshold === null ? null : c.snap ? 6 : Math.max(2, Math.min(7, hitThreshold - c.bsAdjust - hitRollModifiersTotal));
   // Toughness da unidade-alvo (regra 19.02): a mais alta entre os BODYGUARDS
   // vivos. A do leader/support só conta quando já não há bodyguards vivos.
   const targetLiveGroups = target.groups.filter(g => g.liveCount > 0);
