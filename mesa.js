@@ -11,7 +11,7 @@ function freshMesa() {
     moves: {}, charges: {}, actions: {}, tested: {}, pairs: [], reserves: {}, deep: {}, warlord: {},
     uses: {}, strat: {}, stratUnits: {}, bravery: {}, doctrine: { playerA: { used: [], active: null }, playerB: { used: [], active: null } },
     shadow: {}, healed: {}, psy: {}, daily: {}, epic: {}, fight: null, snap: null,
-    level: 1, cards: { playerA: [], playerB: [] }, played: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
+    level: 1, cards: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
   };
 }
 const ui = { confirm: null, over: null, dieMode: false };
@@ -238,29 +238,29 @@ function addVp(pk, kind, why, vp) {
   state.game.score[pk].push({ id: nextId(), round: state.game.round, description: why, vp: n, kind });
   return n;
 }
-const card = name => SECUNDARIAS.find(c => c.name === name);
-function drawCards(pk) {
-  const m = M(), want = m.level === 1 ? 1 - m.cards[pk].length : 2;
-  for (let i = 0; i < want; i++) {
-    const ok = c => c.lvl <= m.level && !m.cards[pk].includes(c.name) && state.game.round >= (c.from || 1)
-      && (!c.big || unitsOf(OTHER[pk]).some(u => u.groups.some(g => g.liveCount > 0 && g.stats.W >= 10)));
-    let pool = SECUNDARIAS.filter(c => ok(c) && !m.played[pk].includes(c.name));
-    if (!pool.length) { m.played[pk] = []; pool = SECUNDARIAS.filter(ok); } // baralho pequeno: volta a baralhar
-    if (!pool.length) return;
-    m.cards[pk].push(pool[Math.floor(Math.random() * pool.length)].name);
-  }
-}
-function dropCard(pk, name) { M().cards[pk] = M().cards[pk].filter(x => x !== name); M().played[pk].push(name); }
+const OUTRA = "Outra carta";
+const card = name => SECUNDARIAS.find(c => c.name === name) || { name, when: "x", text: "Lê na carta o que é preciso e quando pontua.", vp: [1, 2, 3, 4, 5].map(v => ["", v]) };
+function dropCard(pk, name) { M().cards[pk] = M().cards[pk].filter(x => x !== name); }
+const vpText = ([l, v]) => (l ? l + ": " : "") + v + " VP";
 const cardWhen = c => ({ x: "No fim de qualquer turno.", a: "No fim do teu turno.", o: "No fim do turno do adversário." })[c.when];
-const cardInfo = c => stack(h("h3", "", c.name), h("span", "", c.text), h("span", "sec", cardWhen(c) + " " + c.vp.map(([l, v]) => l + ": " + v + " VP").join(". ") + "."));
-const cardsPanel = pk => panel(h("h2", "", (M().cards[pk].length === 1 ? "Secundária de " : "Secundárias de ") + pname(pk)), ...(M().cards[pk].length ? M().cards[pk].map(n => cardInfo(card(n))) : [h("p", "sec", "Nenhuma carta agora.")]));
+const cardInfo = c => stack(h("h3", "", c.name), h("span", "", c.text), h("span", "sec", cardWhen(c) + " " + (c.vp[0][0] ? c.vp.map(vpText).join(". ") + "." : "")));
+// As cartas são as deles: tiram-nas do baralho, viradas para cima, e marcam aqui quais saíram.
+function cardsPanel(pk) {
+  const mine = M().cards[pk], names = SECUNDARIAS.map(c => c.name).concat(OUTRA, mine.includes(OUTRA) ? OUTRA + " (2)" : []);
+  return panel(h("h2", "", "Secundárias de " + pname(pk)),
+    h("p", "", M().level > 1 ? "Tira 2 cartas do vosso baralho no início da tua Command phase. As que já tinhas continuam."
+      : mine.length ? "Tens uma carta. Só tiras outra depois de a cumprires." : "Tira 1 carta do vosso baralho."),
+    ...mine.map(n => cardInfo(card(n))),
+    h("p", "sec", "Toca no nome da carta que saiu. Para a tirar daqui, toca outra vez."),
+    h("div", "row", null, names.map(n => btn(n, "small" + (mine.includes(n) ? " on" : ""), () => { if (mine.includes(n)) dropCard(pk, n); else mine.push(n); }))));
+}
 // Que cartas se podem pontuar no fim deste turno.
 const scorable = pk => M().cards[pk].map(card).filter(c => c.when === "x" || (c.when === "a" ? pk === act() : state.game.round >= 2 && (pk !== act() || (state.game.round === 5 && act() === secondPlayerKey()))));
 function cardsScoring(pk) {
   const list = scorable(pk), waiting = M().cards[pk].filter(n => !list.some(c => c.name === n));
-  if (!M().cards[pk].length) return null;
+  if (!M().cards[pk].length) return pk === act() ? h("details", "", null, [h("summary", "", "Marcar uma secundária de " + pname(pk)), cardsPanel(pk)]) : null;
   const p = panel(h("h2", "", "Secundárias de " + pname(pk)));
-  list.forEach(c => p.appendChild(stack(h("h3", "", c.name), h("span", "", c.text), h("div", "row", null, c.vp.map(([l, v]) => btn(l + ": " + v + " VP", "", () => { const got = addVp(pk, "sec", c.name, v); dropCard(pk, c.name); M().notes.push(pname(pk) + ": " + c.name + ", " + got + " VP."); }))))));
+  list.forEach(c => p.appendChild(stack(h("h3", "", c.name), h("span", "", c.text), h("div", "row", null, c.vp.map(([l, v]) => btn(vpText([l, v]), "", () => { const got = addVp(pk, "sec", c.name, v); dropCard(pk, c.name); M().notes.push(pname(pk) + ": " + c.name + ", " + got + " VP."); }))))));
   if (waiting.length) p.appendChild(h("p", "sec", "Ainda não é altura de pontuar: " + waiting.join(", ") + "."));
   if (pk === act() && M().level > 1) {
     const paid = M().scored[T() + "discard"];
@@ -800,7 +800,6 @@ const STEPS = [
       const g = state.game;
       ["playerA", "playerB"].forEach(pk => { state.setup[pk].cp += 1; });
       M().notes.push("+1 CP para os dois, já somado.");
-      drawCards(act());
       if (act() === firstPlayerKey()) ["playerA", "playerB"].forEach(pk => {
         const w = real(M().warlord[pk]);
         const name = alive(w) && w.datasheetNames.filter(n => datasheetLiveInUnit(w, n)).map(n => findDatasheet(library, n).warlordCp).find(Boolean);
@@ -855,7 +854,7 @@ const STEPS = [
   { id: "cmd-end", phase: "command", title: "Missão", skip: () => state.game.round === 1 || state.game.round === 5, pending: primaryPending,
     view: () => {
       const pk = act(), swap = M().level > 1 && !M().swapped[pk] && M().cards[pk].length;
-      return stack(primaryPanel(), swap ? panel(h("h2", "", "Trocar uma carta"), h("p", "", "1 vez por batalha, por 1 CP: deita fora uma secundária e tira outra."), row(...M().cards[pk].map(n => btn("Trocar " + n, "small", () => { state.setup[pk].cp -= 1; M().swapped[pk] = true; dropCard(pk, n); const have = M().cards[pk].length; drawCards(pk); M().cards[pk].length = Math.min(M().cards[pk].length, have + 1); }, state.setup[pk].cp < 1)))) : null, fixVp());
+      return stack(primaryPanel(), swap ? panel(h("h2", "", "Trocar uma carta"), h("p", "", "1 vez por batalha, por 1 CP: deita fora uma secundária e tira outra do baralho."), row(...M().cards[pk].map(n => btn("Trocar " + n, "small", () => { state.setup[pk].cp -= 1; M().swapped[pk] = true; M().daily["swap" + T()] = true; dropCard(pk, n); }, state.setup[pk].cp < 1)))) : null, M().daily["swap" + T()] ? cardsPanel(pk) : null, fixVp());
     } },
   { id: "move", phase: "movement", title: "Mover as unidades",
     pending: () => { const n = onTable(act()).filter(u => !moveOf(u)).length; return n ? [(n === 1 ? "Falta marcar 1 unidade" : "Faltam marcar " + n + " unidades") + ": contam como paradas."] : []; },

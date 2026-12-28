@@ -82,9 +82,9 @@ const ESTRATAGEMAS = [
 
 // Níveis de aprendizagem: cada um junta stratagems e secundárias ao anterior.
 const NIVEIS = [
-  { n: 1, text: "Take and Hold e uma carta secundária de cada vez, das 4 mais simples. 3 stratagems." },
-  { n: 2, text: "Duas cartas por turno, de 8. Mais 3 stratagems." },
-  { n: 3, text: "10 cartas e todos os stratagems base." },
+  { n: 1, text: "Take and Hold e uma carta secundária de cada vez. Separem do baralho as 4 mais simples: No Prisoners, Overwhelming Force, Secure No Man's Land e Behind Enemy Lines. 3 stratagems." },
+  { n: 2, text: "Duas cartas por turno. Juntem Assassination, Centre Ground, Engage on All Fronts e Defend Stronghold. Mais 3 stratagems." },
+  { n: 3, text: "Juntem Forward Position, Bring It Down e as outras que quiserem. Todos os stratagems base." },
   { n: 4, text: "Igual ao 3, mais os stratagems do detachment." },
 ];
 const NIVEL_STRAT = { "Command Re-roll": 1, "Fire Overwatch": 1, "Counteroffensive": 1, "Insane Bravery": 2, "Smokescreen": 2, "Heroic Intervention": 2 }; // os outros: 3
@@ -99,18 +99,18 @@ const PRIMARIA = [
 
 // Secundárias Tactical escolhidas por serem fáceis de perceber (Mission Deck 2026-27, consultado a
 // 2026-12-28 em wahapedia.ru). when: "x" fim de qualquer turno, "a" fim do teu, "o" fim do turno do
-// adversário. from: ronda a partir da qual a app a tira (antes disso a carta manda ou deixa trocar).
+// adversário. As cartas tiram-se do baralho deles; uma que não esteja aqui marca-se como "Outra carta".
 const SECUNDARIAS = [
   { name: "No Prisoners", lvl: 1, when: "x", text: "Destrói unidades inimigas neste turno.", vp: [["1 unidade", 2], ["2 unidades", 4], ["3 ou mais", 5]] },
   { name: "Overwhelming Force", lvl: 1, when: "x", text: "Destrói unidades inimigas que começaram o turno num objetivo.", vp: [["1 unidade", 3], ["2 ou mais", 5]] },
   { name: "Secure No Man's Land", lvl: 1, when: "a", text: "Controla 2 ou mais objetivos fora das zonas de deployment. O de tua casa não conta.", vp: [["Consegui", 5]] },
-  { name: "Behind Enemy Lines", lvl: 1, when: "a", from: 2, text: "Tem unidades inteiras dentro da zona de deployment do adversário. As battle-shocked não contam.", vp: [["1 unidade", 3], ["2 ou mais", 5]] },
+  { name: "Behind Enemy Lines", lvl: 1, when: "a", text: "Tem unidades inteiras dentro da zona de deployment do adversário. As battle-shocked não contam.", vp: [["1 unidade", 3], ["2 ou mais", 5]] },
   { name: "Assassination", lvl: 2, when: "x", text: "Destrói um CHARACTER inimigo neste turno, ou tem-nos todos destruídos.", vp: [["Consegui", 5]] },
   { name: "Centre Ground", lvl: 2, when: "a", text: "Tem uma unidade a 3\" do centro da mesa, sem inimigos perto. As battle-shocked não contam.", vp: [["Nenhum inimigo a 3\"", 3], ["Nenhum inimigo a 6\"", 5]] },
   { name: "Engage on All Fronts", lvl: 2, when: "a", text: "Divide a mesa em 4 quartos. Tem uma unidade inteira em cada um, a mais de 6\" do centro. As battle-shocked não contam.", vp: [["Em 3 quartos", 3], ["Nos 4 quartos", 5]] },
-  { name: "Defend Stronghold", lvl: 2, when: "o", from: 2, text: "Controla o objetivo de tua casa no fim do turno do adversário.", vp: [["Controlo", 3], ["E sem inimigos na minha zona", 5]] },
-  { name: "Forward Position", lvl: 3, when: "a", from: 2, text: "Controla o objetivo de casa do adversário, ou todos os de expansão.", vp: [["Consegui", 5]] },
-  { name: "Bring It Down", lvl: 3, when: "x", text: "Destrói um modelo inimigo com W 10 ou mais neste turno.", vp: [["Consegui", 5]], big: true },
+  { name: "Defend Stronghold", lvl: 2, when: "o", text: "Controla o objetivo de tua casa no fim do turno do adversário.", vp: [["Controlo", 3], ["E sem inimigos na minha zona", 5]] },
+  { name: "Forward Position", lvl: 3, when: "a", text: "Controla o objetivo de casa do adversário, ou todos os de expansão.", vp: [["Consegui", 5]] },
+  { name: "Bring It Down", lvl: 3, when: "x", text: "Destrói um modelo inimigo com W 10 ou mais neste turno.", vp: [["Consegui", 5]] },
 ];
 
 // Exércitos prontos, só com as miniaturas que eles têm (BOX_LIMITS). Cada tamanho tem pontos
@@ -149,7 +149,7 @@ const AJUDA_PREPARAR = [
   "No fim, em baixo, toca em quem joga primeiro.",
 ];
 const AJUDA = {
-  "cmd-start": ["A app já somou +1 CP aos dois e tirou a missão secundária.", "Se aparecer um poder do exército, como as Combat Doctrines ou o Waaagh!, decide se o usas agora.", "Lê a missão secundária e segue em frente."],
+  "cmd-start": ["A app já somou +1 CP aos dois.", "Tira a carta secundária do vosso baralho e toca aqui no nome dela. Joga-se virada para cima: o adversário pode vê-la.", "Se aparecer um poder do exército, como as Combat Doctrines ou o Waaagh!, decide se o usas agora.", "Depois segue em frente."],
   "cmd-shock": ["As unidades que perderam metade ou mais têm de provar que aguentam.", "Lança 2 dados, soma e toca no resultado.", "Se falhar, fica battle-shocked: não conta para objetivos."],
   "cmd-abil": ["Poderes que só se usam nesta fase, como a cura do Painboy.", "Usa os que quiseres e segue."],
   "cmd-end": ["Aqui contam-se os pontos dos objetivos.", "Conta quantos controlas, com o de tua casa, e toca no número.", "Um objetivo é de quem lá tem mais OC somado."],

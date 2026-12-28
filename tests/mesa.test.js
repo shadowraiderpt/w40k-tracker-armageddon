@@ -204,21 +204,33 @@ test("Avançar sem marcar o Take and Hold avisa, sem bloquear", () => {
   assert(/Falta marcar os pontos do Take and Hold/.test(text(win))); click(win, /Avançar na mesma/); assertEqual(mesa(win).step, "move");
 });
 
-test("Secundárias: nível 1 tem uma carta de cada vez, das simples; pontuar troca-a no turno seguinte", () => {
+test("Secundárias: a app não tira cartas; marca-se a que saiu, e pontuar tira-a da lista", () => {
   const { win } = game(squads);
-  assertEqual(mesa(win).cards.playerA.length, 1); assert(mesa(win).cards.playerA[0] !== "Behind Enemy Lines", "esta não sai na ronda 1");
-  mesa(win).cards.playerA = ["No Prisoners"]; until(win, 1, "playerA", "turn-end");
+  assertEqual(mesa(win).cards.playerA.length + mesa(win).cards.playerB.length, 0);
+  tap(win, /^No Prisoners$/); assertEqual(mesa(win).cards.playerA.join(), "No Prisoners");
+  tap(win, /^No Prisoners$/); assertEqual(mesa(win).cards.playerA.length, 0, "tocar outra vez tira"); tap(win, /^No Prisoners$/);
+  until(win, 1, "playerA", "turn-end");
   tap(win, /^2 unidades: 4 VP/); assertEqual(vp(win, "playerA"), 4); assertEqual(mesa(win).cards.playerA.length, 0);
-  until(win, 2, "playerA", "cmd-start"); assertEqual(mesa(win).cards.playerA.length, 1); assert(mesa(win).cards.playerA[0] !== "No Prisoners");
+  until(win, 2, "playerA", "cmd-start"); assertEqual(mesa(win).cards.playerA.length, 0);
 });
 
-test("Secundárias, nível 2: duas por turno; deitar fora várias dá 1 CP ao todo; Defend Stronghold pontua no turno do outro", () => {
+test("Secundárias: uma carta que a app não conhece entra como Outra carta, até duas, e dá os pontos que ela disser", () => {
+  const { win } = game(squads);
+  tap(win, /^Outra carta$/); tap(win, /^Outra carta \(2\)$/); assertEqual(mesa(win).cards.playerA.length, 2);
+  until(win, 1, "playerA", "turn-end"); tap(win, /^3 VP$/);
+  assertEqual(vp(win, "playerA"), 3); assertEqual(mesa(win).cards.playerA.length, 1);
+});
+
+test("Secundárias, nível 2: deitar fora várias dá 1 CP ao todo; trocar custa 1 CP e deixa marcar a nova; Defend Stronghold pontua no turno do outro", () => {
   const { win } = game(w => { mesa(w).level = 2; return squads(w); });
-  assertEqual(mesa(win).cards.playerA.length, 2);
+  tap(win, /^No Prisoners$/); tap(win, /^Assassination$/);
   until(win, 1, "playerA", "turn-end"); const cp = win.__state.setup.playerA.cp;
   tap(win, /^Deitar fora/); tap(win, /^Deitar fora/); assertEqual(win.__state.setup.playerA.cp, cp + 1); assertEqual(mesa(win).cards.playerA.length, 0);
-  until(win, 2, "playerA", "turn-end"); mesa(win).cards.playerA = ["Defend Stronghold"];
-  assertEqual(win.eval("scorable('playerA').length"), 0);
+  until(win, 2, "playerA", "cmd-start"); tap(win, /^Assassination$/);
+  until(win, 2, "playerA", "cmd-end"); const cp2 = win.__state.setup.playerA.cp;
+  tap(win, /^Trocar Assassination/); assertEqual(win.__state.setup.playerA.cp, cp2 - 1); tap(win, /^Defend Stronghold$/);
+  assertEqual(mesa(win).cards.playerA.join(), "Defend Stronghold");
+  until(win, 2, "playerA", "turn-end"); assertEqual(win.eval("scorable('playerA').length"), 0);
   until(win, 2, "playerB", "turn-end"); assertEqual(win.eval("scorable('playerA').length"), 1);
 });
 
