@@ -556,10 +556,11 @@ renderNumberStep = opts => {
   const c = state.cycle, max = typeof opts.max === "number" && isFinite(opts.max) ? Math.max(0, opts.max) : null;
   const card = panel(), dice = typeof opts.diceCount === "number" ? opts.diceCount : max;
   const save = opts.stepKey.indexOf("save") === 0, noSave = save && /falha/i.test(opts.bigNumber || "");
-  const done = n => { c.diceRolls[opts.stepKey] = []; ui.dieMode = false; opts.onConfirm(n); };
+  // Pergunta-se quantos se salvaram; o motor continua a receber quantos falharam.
+  const done = n => { c.diceRolls[opts.stepKey] = []; ui.dieMode = false; opts.onConfirm(save && !noSave ? max - n : n); };
   if (opts.roller) card.appendChild(renderRollerBadge(opts.roller, opts.rollerName));
   if (opts.threshold === null || !opts.rollsDice) card.appendChild(h("h2", "", opts.title));
-  const q = opts.threshold === null ? "" : save ? "Quantos falharam o save?" : ASK_TEXT[opts.stepKey] || opts.title;
+  const q = opts.threshold === null || noSave ? "" : save ? "Quantos se salvaram?" : ASK_TEXT[opts.stepKey] || opts.title;
   if (opts.rollsDice) {
     const big = opts.bigNumber || (opts.threshold != null && opts.threshold <= 6 ? (opts.stepKey === "hazardous" ? "1–2" : opts.threshold + "+") : null);
     card.appendChild(h("div", "call", null, [big ? h("div", "big", noSave ? "Sem save" : big) : null, h("div", "txt", null, [h("div", "dice", noSave ? "Não lances: falham todos" : "Lança " + dice + (dice === 1 ? " dado" : " dados")), opts.explainLine ? h("span", "sec", opts.explainLine) : null])]));
@@ -570,13 +571,14 @@ renderNumberStep = opts => {
   if (q) card.appendChild(h("h2", "", q));
   if (ui.dieMode && opts.threshold !== null && opts.rollsDice) {
     const rolls = c.diceRolls[opts.stepKey] || (c.diceRolls[opts.stepKey] = []);
-    const hit = r => opts.invertThreshold ? r < opts.threshold : r >= opts.threshold, k = rolls.filter(hit).length;
+    const hit = r => opts.invertThreshold && !save ? r < opts.threshold : r >= opts.threshold, k = rolls.filter(hit).length;
     card.appendChild(numPad(1, 6, n => { if (max === null || rolls.length < max) rolls.push(n); }));
-    card.appendChild(row(h("span", "", rolls.length + " de " + max + " dados: " + k), btn("Confirmar " + k, "primary", () => done(k)), btn("Escolher o total", "quiet small", () => { ui.dieMode = false; })));
-  } else if (max !== null && max <= 40) {
+    card.appendChild(row(h("span", "", rolls.length + " de " + max + " dados: " + k), btn("Confirmar " + k, "primary", () => done(k), save && rolls.length < max), btn("Escolher o total", "quiet small", () => { ui.dieMode = false; })));
+  } else if (noSave) card.appendChild(row(btn("Continuar", "primary", () => done(max))));
+  else if (max !== null && max <= 40) {
     const from = opts.stepKey === "attacksroll" ? Math.min(dice, max) : 0;
-    const all = opts.stepKey === "modelsattacking" || noSave;
-    card.appendChild(numPad(all && !noSave ? 1 : from, max, done, all ? { label: { [max]: max === 1 ? "1" : "Todos: " + max }, primary: max } : null));
+    const all = opts.stepKey === "modelsattacking";
+    card.appendChild(numPad(all ? 1 : from, max, done, all ? { label: { [max]: max === 1 ? "1" : "Todos: " + max }, primary: max } : null));
   } else {
     const inp = h("input"); inp.type = "number"; inp.min = 0; if (max !== null) inp.max = max; inp.placeholder = max !== null ? "0 a " + max : "";
     card.appendChild(row(inp, btn("Confirmar", "primary", () => done(Math.max(0, Math.min(max === null ? 999 : max, parseInt(inp.value) || 0))))));

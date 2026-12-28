@@ -243,6 +243,21 @@ test("Secundárias: há cartas que chegam para as 5 rondas, e o texto do nível 
   });
 });
 
+test("Save: pergunta quantos se salvaram e o motor recebe os que falharam, no total e dado a dado", () => {
+  const { win, ids } = game(squads); win.__state.cycle.attackerId = ids.sm;
+  let got = null;
+  const step = (o, extra) => { got = null; const w = win.renderNumberStep(Object.assign({ title: "x", threshold: 6, bigNumber: "6+", stepKey: "saves", max: 4, rollsDice: true, invertThreshold: true, onConfirm: n => { got = n; } }, extra)); return w; };
+  const hit = (w, re) => { const b = [...w.querySelectorAll("button")].find(x => re.test(x.textContent)); assert(b, String(re)); assert(!b.disabled, "desligado: " + re); b.click(); };
+  assert(/Quantos se salvaram\?/.test(step().textContent)); hit(step(), /^1$/); assertEqual(got, 3);
+  hit(step(), /^0$/); assertEqual(got, 4); hit(step(null, { stepKey: "save-boyz" }), /^4$/); assertEqual(got, 0);
+  const none = step(null, { threshold: 999, bigNumber: "auto-falha" }); assert(!/salvaram/.test(none.textContent)); hit(none, /^Continuar$/); assertEqual(got, 4);
+  const roll = (key, rs) => { win.eval("ui.dieMode = true"); win.__state.cycle.diceRolls[key] = rs; };
+  roll("saves", [6, 5, 1]); assert([...step().querySelectorAll("button")].find(b => /^Confirmar/.test(b.textContent)).disabled, "faltam dados");
+  roll("saves", [6, 5, 1, 6]); hit(step(), /^Confirmar 2$/); assertEqual(got, 2);
+  roll("hazardous", [1, 2, 3, 6]); hit(step(null, { stepKey: "hazardous", threshold: 3, bigNumber: null }), /^Confirmar 2$/); assertEqual(got, 2);
+  roll("saves", [6, 1, 1, 1]); hit(step(), /^Confirmar 1$/); assertEqual(got, 3);
+});
+
 test("HEAVY: a pergunta é pela positiva; moveu-se mais de 3 polegadas acerta com 3+, não se moveu acerta com 2+", () => {
   [["Sim", "3+"], ["Não", "2+"]].forEach(([ans, need]) => {
     const { win, ids } = game(squads);
@@ -310,7 +325,7 @@ test("Ajuda: todos os passos têm texto e o ? abre o do passo certo", () => {
   ids.forEach(id => assert(win.eval("(AJUDA['" + id + "'] || []).length") > 0, "sem ajuda: " + id));
   assertEqual(win.eval("Object.keys(AJUDA).length"), ids.length);
   goto(win, "shoot"); click(win, /^\?$/);
-  assert(/quantos FALHARAM/.test(win.document.querySelector(".over").textContent));
+  assert(/quantos se salvaram/.test(win.document.querySelector(".over").textContent));
   click(win, /^Fechar$/); assert(!win.document.querySelector(".over"));
 });
 

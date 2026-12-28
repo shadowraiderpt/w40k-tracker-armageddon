@@ -158,7 +158,7 @@ const AJUDA = {
   "move-end": ["Um lembrete de um poder desta unidade. Vê se se aplica e segue."],
   "move-react": ["O adversário pode responder ao teu movimento. Pergunta-lhe.", "Fire Overwatch: por 1 CP, uma unidade dele dispara já, mas só acerta com 6.", "Se não quiser, segue."],
   "shoot-start": ["O adversário pode proteger uma unidade com fumo, por CP. Pergunta-lhe e segue."],
-  "shoot": ["Toca na unidade que dispara, depois na arma e no alvo.", "A app diz quantos dados lançar e que número é preciso. Tu tocas em quantos acertaram e em quantos feriram.", "Atenção ao save: quem lança é o dono do alvo, e a app pergunta quantos FALHARAM.", "Com várias armas, a app pergunta se queres atacar com outra antes de terminar a unidade.", "Quem não dispara não precisa de ser marcado: segue."],
+  "shoot": ["Toca na unidade que dispara, depois na arma e no alvo.", "A app diz quantos dados lançar e que número é preciso. Tu tocas em quantos acertaram e em quantos feriram.", "No save, quem lança é o dono do alvo. Toca em quantos se salvaram.", "Com várias armas, a app pergunta se queres atacar com outra antes de terminar a unidade.", "Quem não dispara não precisa de ser marcado: segue."],
   "charge": ["Só pode fazer charge quem está a 12\" ou menos de um inimigo.", "Toca na unidade, lança 2 dados, soma e toca no resultado.", "Escolhe os inimigos que alcança e diz se chegou ou não.", "Quem chega luta primeiro."],
   "charge-react": ["O adversário pode fazer charge com uma unidade dele, por CP. Pergunta-lhe e segue."],
   "pile": ["Antes de lutar, quem está em combate aproxima-se até 3\".", "Confirma a lista de quem está em combate com quem. A app não vê a mesa, por isso corrige aqui.", "Juntar duas unidades: ficaram em combate. Separar: já não estão."],
