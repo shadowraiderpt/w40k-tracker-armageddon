@@ -162,7 +162,7 @@ test("Desfazer: volta atrás um toque de cada vez, incluindo CP e passos", () =>
 
 test("Battle-shock: metade da força obriga a testar; Insane Bravery só 1 vez e não a quem já está battle-shocked", () => {
   const { win, ids } = game(squads);
-  u(win, ids.sm).groups[0].liveCount = 5; win.render(); next(win);
+  mesa(win).level = 2; u(win, ids.sm).groups[0].liveCount = 5; win.render(); next(win);
   assertEqual(mesa(win).step, "cmd-shock");
   assert(/Insane Bravery/.test(text(win)));
   tap(win, /^Falhou$/); assert(u(win, ids.sm).battleshocked);
@@ -182,6 +182,52 @@ test("Os ecrãs não mostram emojis nem 'você', e todas as fichas dos lembretes
   const names = new Set([].concat(...Object.values(win.__RAW_UNITS)).map(x => x.name));
   win.eval("LEMBRETES_UNIDADE").forEach(r => { assert(names.has(r.ds), r.ds); assert(r.step === "setup" || win.eval("STEPS").some(s => s.id === r.step), r.step); });
   for (let i = 0; i < 30; i++) { assert(!/\p{Extended_Pictographic}/u.test(text(win)), text(win).match(/\p{Extended_Pictographic}/u)); assert(!/você/i.test(text(win))); next(win); }
+});
+
+const vp = (win, pk) => win.scoreTotalFor(pk);
+const until = (win, round, pk, step) => { for (let i = 0; i < 300; i++) { if (win.__state.game.round === round && win.__state.game.activePlayerKey === pk && mesa(win).step === step) return; next(win); } throw new Error("não chegou"); };
+
+test("Take and Hold: 2 VP por ter mais objetivos nas rondas 1 e 2; depois 3 por objetivo e +2 com o de casa", () => {
+  const { win } = game(squads);
+  until(win, 1, "playerA", "turn-end"); tap(win, /^Sim$/); assertEqual(vp(win, "playerA"), 2);
+  until(win, 2, "playerA", "cmd-end"); tap(win, /^3$/); tap(win, /^Sim: 13 VP/); assertEqual(vp(win, "playerA"), 15);
+  until(win, 2, "playerA", "turn-end"); tap(win, /^Sim$/); assertEqual(win.eval("kindSum('playerA','pri',2)"), 15);
+  until(win, 3, "playerA", "cmd-end"); tap(win, /^2$/); tap(win, /^Não: 6 VP/); assertEqual(win.eval("kindSum('playerA','pri',3)"), 6);
+  until(win, 3, "playerA", "turn-end"); assert(!/Take and Hold: Ana/.test(text(win)), "na ronda 3 não há pontos da primária no fim do turno");
+  until(win, 4, "playerA", "cmd-end"); tap(win, /^6$/); tap(win, /^Sim: 28 VP/); assertEqual(win.eval("kindSum('playerA','pri',4)"), 15, "máximo de 15 por ronda");
+  until(win, 5, "playerA", "turn-end"); tap(win, /^6$/); tap(win, /^Sim: 28 VP/); assertEqual(win.eval("kindSum('playerA','pri')"), 45, "máximo de 45 por jogo");
+});
+
+test("Avançar sem marcar o Take and Hold avisa, sem bloquear", () => {
+  const { win } = game(squads);
+  until(win, 2, "playerA", "cmd-end"); click(win, /^Seguinte/);
+  assert(/Falta marcar os pontos do Take and Hold/.test(text(win))); click(win, /Avançar na mesma/); assertEqual(mesa(win).step, "move");
+});
+
+test("Secundárias: nível 1 tem uma carta de cada vez, das simples; pontuar troca-a no turno seguinte", () => {
+  const { win } = game(squads);
+  assertEqual(mesa(win).cards.playerA.length, 1); assert(mesa(win).cards.playerA[0] !== "Behind Enemy Lines", "esta não sai na ronda 1");
+  mesa(win).cards.playerA = ["No Prisoners"]; until(win, 1, "playerA", "turn-end");
+  tap(win, /^2 unidades: 4 VP/); assertEqual(vp(win, "playerA"), 4); assertEqual(mesa(win).cards.playerA.length, 0);
+  until(win, 2, "playerA", "cmd-start"); assertEqual(mesa(win).cards.playerA.length, 1); assert(mesa(win).cards.playerA[0] !== "No Prisoners");
+});
+
+test("Secundárias, nível 2: duas por turno; deitar fora várias dá 1 CP ao todo; Defend Stronghold pontua no turno do outro", () => {
+  const { win } = game(w => { mesa(w).level = 2; return squads(w); });
+  assertEqual(mesa(win).cards.playerA.length, 2);
+  until(win, 1, "playerA", "turn-end"); const cp = win.__state.setup.playerA.cp;
+  tap(win, /^Deitar fora/); tap(win, /^Deitar fora/); assertEqual(win.__state.setup.playerA.cp, cp + 1); assertEqual(mesa(win).cards.playerA.length, 0);
+  until(win, 2, "playerA", "turn-end"); mesa(win).cards.playerA = ["Defend Stronghold"];
+  assertEqual(win.eval("scorable('playerA').length"), 0);
+  until(win, 2, "playerB", "turn-end"); assertEqual(win.eval("scorable('playerA').length"), 1);
+});
+
+test("Níveis: cada um mostra só os stratagems que já se aprendem", () => {
+  const { win } = game(squads);
+  const n = () => { win.eval("ui.over={kind:'strat'}"); win.render(); const k = win.document.querySelectorAll(".strat").length, d = /Detachment, Ana/.test(text(win)); win.eval("ui.over=null"); win.render(); return k + (d ? "d" : ""); };
+  const seen = [1, 2, 3, 4].map(l => { mesa(win).level = l; return n(); });
+  assertEqual(seen.join(), "3,6,10,10d");
+  mesa(win).level = 1; assert(!win.eval("canStrat('playerA','Explosives',0)"));
 });
 
 run();

@@ -11,6 +11,7 @@ function freshMesa() {
     moves: {}, charges: {}, actions: {}, tested: {}, pairs: [], reserves: {}, deep: {}, warlord: {},
     uses: {}, strat: {}, stratUnits: {}, bravery: {}, doctrine: { playerA: { used: [], active: null }, playerB: { used: [], active: null } },
     shadow: {}, healed: {}, psy: {}, daily: {}, epic: {}, fight: null, snap: null,
+    level: 1, cards: { playerA: [], playerB: [] }, played: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
   };
 }
 const ui = { confirm: null, over: null, dieMode: false };
@@ -143,8 +144,9 @@ function heal(u, n) {
 // Stratagems: 1 vez por fase por jogador e 1 por unidade por fase.
 // ---------------------------------------------------------------------------
 const stratKey = pk => phaseInstanceKey() + "-" + pk;
+const learned = name => (NIVEL_STRAT[name] || 3) <= M().level;
 const stratUsed = (pk, name) => (M().strat[stratKey(pk)] || []).includes(name);
-const canStrat = (pk, name, cost) => state.setup[pk].cp >= cost && !stratUsed(pk, name);
+const canStrat = (pk, name, cost) => learned(name) && state.setup[pk].cp >= cost && !stratUsed(pk, name);
 const canTarget = u => !u.battleshocked && !(M().stratUnits[phaseInstanceKey()] || []).includes(String(u.id));
 function useStrat(pk, name, cost, u) {
   state.setup[pk].cp = Math.max(0, state.setup[pk].cp - cost);
@@ -153,7 +155,7 @@ function useStrat(pk, name, cost, u) {
   M().notes.push(name + ": " + pname(pk) + " gastou " + cost + " CP" + (u ? " (" + uname(u) + ")." : "."));
 }
 const heroicCost = u => hasDs(u, "Von Ryan's Leapers") ? 0 : 1;
-const canHero = u => alive(u) && !inReserve(u) && !engaged(u) && !u.battleshocked
+const canHero = u => learned("Heroic Intervention") && alive(u) && !inReserve(u) && !engaged(u) && !u.battleshocked
   && (!targetHasUnitKeyword(u, "VEHICLE") || targetHasUnitKeyword(u, "CHARACTER") || targetHasUnitKeyword(u, "WALKER"))
   && (hasDs(u, "Von Ryan's Leapers") || (canTarget(u) && canStrat(ownerOf(u), "Heroic Intervention", 1)));
 
@@ -225,6 +227,74 @@ function vpPad(pk, why) {
   return panel(row(h("h3", "", pname(pk)), h("span", "sec", scoreTotalFor(pk) + " VP")), h("div", "nums", null,
     [1, 2, 3, 4, 5, 10, -1].map(n => btn((n > 0 ? "+" : "−") + Math.abs(n), "", () => add(n)))));
 }
+
+// ---------------------------------------------------------------------------
+// Missão: Take and Hold e cartas secundárias
+// ---------------------------------------------------------------------------
+const CAP_ROUND = 15, CAP_GAME = 45;
+const kindSum = (pk, kind, round) => state.game.score[pk].filter(e => e.kind === kind && (!round || e.round === round)).reduce((t, e) => t + e.vp, 0);
+function addVp(pk, kind, why, vp) {
+  const n = Math.max(0, Math.min(vp, CAP_ROUND - kindSum(pk, kind, state.game.round), CAP_GAME - kindSum(pk, kind)));
+  state.game.score[pk].push({ id: nextId(), round: state.game.round, description: why, vp: n, kind });
+  return n;
+}
+const card = name => SECUNDARIAS.find(c => c.name === name);
+function drawCards(pk) {
+  const m = M(), want = m.level === 1 ? 1 - m.cards[pk].length : 2;
+  for (let i = 0; i < want; i++) {
+    const ok = c => c.lvl <= m.level && !m.cards[pk].includes(c.name) && state.game.round >= (c.from || 1)
+      && (!c.big || unitsOf(OTHER[pk]).some(u => u.groups.some(g => g.liveCount > 0 && g.stats.W >= 10)));
+    let pool = SECUNDARIAS.filter(c => ok(c) && !m.played[pk].includes(c.name));
+    if (!pool.length) { m.played[pk] = []; pool = SECUNDARIAS.filter(ok); } // baralho pequeno: volta a baralhar
+    if (!pool.length) return;
+    m.cards[pk].push(pool[Math.floor(Math.random() * pool.length)].name);
+  }
+}
+function dropCard(pk, name) { M().cards[pk] = M().cards[pk].filter(x => x !== name); M().played[pk].push(name); }
+const cardWhen = c => ({ x: "No fim de qualquer turno.", a: "No fim do teu turno.", o: "No fim do turno do adversário." })[c.when];
+const cardInfo = c => stack(h("h3", "", c.name), h("span", "", c.text), h("span", "sec", cardWhen(c) + " " + c.vp.map(([l, v]) => l + ": " + v + " VP").join(". ") + "."));
+const cardsPanel = pk => panel(h("h2", "", (M().cards[pk].length === 1 ? "Secundária de " : "Secundárias de ") + pname(pk)), ...(M().cards[pk].length ? M().cards[pk].map(n => cardInfo(card(n))) : [h("p", "sec", "Nenhuma carta agora.")]));
+// Que cartas se podem pontuar no fim deste turno.
+const scorable = pk => M().cards[pk].map(card).filter(c => c.when === "x" || (c.when === "a" ? pk === act() : state.game.round >= 2 && (pk !== act() || (state.game.round === 5 && act() === secondPlayerKey()))));
+function cardsScoring(pk) {
+  const list = scorable(pk), waiting = M().cards[pk].filter(n => !list.some(c => c.name === n));
+  if (!M().cards[pk].length) return null;
+  const p = panel(h("h2", "", "Secundárias de " + pname(pk)));
+  list.forEach(c => p.appendChild(stack(h("h3", "", c.name), h("span", "", c.text), h("div", "row", null, c.vp.map(([l, v]) => btn(l + ": " + v + " VP", "", () => { const got = addVp(pk, "sec", c.name, v); dropCard(pk, c.name); M().notes.push(pname(pk) + ": " + c.name + ", " + got + " VP."); }))))));
+  if (waiting.length) p.appendChild(h("p", "sec", "Ainda não é altura de pontuar: " + waiting.join(", ") + "."));
+  if (pk === act() && M().level > 1) {
+    const paid = M().scored[T() + "discard"];
+    p.appendChild(row(h("span", "sec", paid ? "Já recebeste o CP dos descartes." : "Não a consegues fazer? Deita fora as que quiseres e ganhas 1 CP ao todo."), ...M().cards[pk].map(n => btn("Deitar fora " + n, "small quiet", () => { dropCard(pk, n); if (!paid) { state.setup[pk].cp += 1; M().scored[T() + "discard"] = true; } }))));
+  }
+  return p;
+}
+// Quando a primária dá pontos: "hold" conta objetivos, "more" é ter mais do que o adversário.
+function primaryNow() {
+  const n = state.game.round, end = M().step === "turn-end";
+  if (M().step === "cmd-end" && n >= 2 && n <= 4) return "hold";
+  if (end && n === 5) return "hold";
+  return end && n <= 2 ? "more" : null;
+}
+const primaryDone = () => !!M().scored[T() + M().step];
+const holdVp = (n, home) => 3 * n + (home ? 2 * (n - 1) : 0);
+function primaryPanel() {
+  const kind = primaryNow(), pk = act(); if (!kind) return null;
+  const p = panel(h("h2", "", "Take and Hold: " + pname(pk)));
+  const score = vp => { const got = addVp(pk, "pri", "Take and Hold", vp); M().scored[T() + M().step] = true; M().hold = null; M().notes.push(pname(pk) + ": Take and Hold, " + got + " VP" + (got < vp ? " (máximo de " + CAP_ROUND + " por ronda e " + CAP_GAME + " por jogo)." : ".")); };
+  if (primaryDone()) p.appendChild(h("p", "", "Pontos marcados."));
+  else if (kind === "more") p.appendChild(yesNo("Controlas mais objetivos do que " + pname(OTHER[pk]) + "? Vale 2 VP.", null, v => score(v ? 2 : 0)));
+  else if (!M().hold) { p.appendChild(h("p", "", "Quantos objetivos controlas, a contar com o de tua casa?")); p.appendChild(numPad(0, 6, n => { if (n) M().hold = { n }; else score(0); })); }
+  else {
+    const n = M().hold.n;
+    p.appendChild(h("p", "", (n === 1 ? "É" : "Um dos " + n + " é") + " o de tua casa?"));
+    p.appendChild(h("div", "row even", null, [btn("Sim: " + holdVp(n, true) + " VP", "", () => score(holdVp(n, true))), btn("Não: " + holdVp(n, false) + " VP", "", () => score(holdVp(n, false)))]));
+  }
+  if (!primaryDone()) p.appendChild(h("p", "sec", kind === "hold" ? "3 VP por objetivo. Se tens o de casa, cada um dos outros vale mais 2." : "Um objetivo é de quem lá tiver mais OC somado."));
+  return p;
+}
+const primaryPending = () => primaryNow() && !primaryDone() ? ["Falta marcar os pontos do Take and Hold."] : [];
+const fixVp = () => h("details", "", null, [h("summary", "", "Corrigir pontos à mão"), vpPad("playerA", "Correção"), vpPad("playerB", "Correção")]);
+const levelPicker = () => panel(h("h2", "", "Nível " + M().level), h("p", "", NIVEIS[M().level - 1].text), h("div", "nums", null, NIVEIS.map(x => btn(String(x.n), M().level === x.n ? "on" : "", () => { M().level = x.n; }))));
 
 // ---------------------------------------------------------------------------
 // Battle-shock
@@ -358,14 +428,14 @@ function endUnit(u) { markUnitActedThisPhase(u.id); state.cycle = emptyCycle(); 
 function offersFor(u, phaseKey) {
   const pk = ownerOf(u), out = [];
   if (phaseKey === "shooting" && !M().snap) {
-    if (targetHasUnitKeyword(u, "EXPLOSIVES") && !engaged(u) && !(moveOf(u) && ["advance", "fall"].includes(moveOf(u).k)) && canTarget(u))
+    if (learned("Explosives") && targetHasUnitKeyword(u, "EXPLOSIVES") && !engaged(u) && !(moveOf(u) && ["advance", "fall"].includes(moveOf(u).k)) && canTarget(u))
       out.push(btn("Explosives (1 CP)", "small", () => pickAsk("explosives", "Que inimigo a 8\" e visível?", onTable(OTHER[pk]).filter(e => !engaged(e)), { from: u.id, pk }), !canStrat(pk, "Explosives", 1)));
     const bad = (u.battleshocked || engaged(u)) && !hasDs(u, "Intercessor Squad") && !(hasDs(u, "Boyz") && !u.battleshocked);
     if (!(M().actions[T()] || {})[u.id] && !bad && !(moveOf(u) && ["advance", "fall"].includes(moveOf(u).k)))
       out.push(btn("Faz uma ação", "small", () => { (M().actions[T()] = M().actions[T()] || {})[u.id] = true; if (!hasDs(u, "Intercessor Squad")) endUnit(u); }));
   }
   if (phaseKey === "fight") {
-    if (targetHasUnitKeyword(u, "CHARACTER") && canTarget(u) && !M().epic[phaseInstanceKey() + "-" + u.id])
+    if (learned("Epic Challenge") && targetHasUnitKeyword(u, "CHARACTER") && canTarget(u) && !M().epic[phaseInstanceKey() + "-" + u.id])
       out.push(btn("Epic Challenge (1 CP)", "small", () => { useStrat(pk, "Epic Challenge", 1, u); M().epic[phaseInstanceKey() + "-" + u.id] = true; }, !canStrat(pk, "Epic Challenge", 1)));
     if (hasDs(u, "Weirdboy")) out.push(psyBtn(u, "warpath"));
   }
@@ -713,7 +783,7 @@ function stratOffer(pk, name, text, list, title, actName, extra) {
     row(btn("Usar", "gold-b", () => pickAsk(actName, title, list, extra), !list.length || !canStrat(pk, name, s.cost))));
 }
 const overwatchers = () => onTable(opp()).filter(u => !engaged(u) && canTarget(u) && weaponsForPhase(u, "shooting").length);
-const ingressers = () => unitsOf(opp()).filter(u => alive(u) && inReserve(u) && !u.battleshocked);
+const ingressers = () => !learned("Rapid Ingress") ? [] : unitsOf(opp()).filter(u => alive(u) && inReserve(u) && !u.battleshocked);
 const smokers = () => onTable(opp()).filter(u => targetHasUnitKeyword(u, "SMOKE") && canTarget(u));
 const shadowSource = pk => onTable(pk).find(u => u.datasheetNames.some(n => datasheetLiveInUnit(u, n) && (findDatasheet(library, n).abilities || []).some(a => /Shadow in the Warp/.test(a))));
 const mainAb = {
@@ -729,6 +799,7 @@ const STEPS = [
       const g = state.game;
       ["playerA", "playerB"].forEach(pk => { state.setup[pk].cp += 1; });
       M().notes.push("+1 CP para os dois, já somado.");
+      drawCards(act());
       if (act() === firstPlayerKey()) ["playerA", "playerB"].forEach(pk => {
         const w = real(M().warlord[pk]);
         const name = alive(w) && w.datasheetNames.filter(n => datasheetLiveInUnit(w, n)).map(n => findDatasheet(library, n).warlordCp).find(Boolean);
@@ -753,7 +824,7 @@ const STEPS = [
         out.appendChild(panel(h("h2", "", "Shadow in the Warp"), h("p", "", pname(k) + ", 1 vez por batalha: todas as unidades inimigas na mesa testam battle-shock" + (extra ? ", com −1 pelo Neurotyrant" : "") + ". Quem estiver a 6\" de um SYNAPSE testa com mais −1."),
           row(btn("Usar agora", "gold-b", () => { M().shadow[k] = true; onTable(OTHER[k]).forEach(u => ask({ kind: "shock", id: u.id, mod: extra, why: "Shadow in the Warp", modText: (extra ? "Já conta o −1 do Neurotyrant. " : "") + "Se está a 6\" de um SYNAPSE, tira mais 1 ao resultado." })); }))));
       });
-      if (!out.children.length) out.appendChild(h("p", "", "Nada a decidir no início desta fase."));
+      out.appendChild(cardsPanel(pk));
       return out;
     } },
   { id: "cmd-shock", phase: "command", title: "Battle-shock",
@@ -763,7 +834,7 @@ const STEPS = [
       const list = shockList(), pk = act(), end = u => { (M().tested[T()] = M().tested[T()] || {})[u.id] = true; };
       if (!list.length) return stack(h("p", "", "Todos os testes estão feitos."));
       return stack(...list.map(u => shockRow(u, { cure: true, why: u.battleshocked ? "Está battle-shocked: se passar, recupera." : "Está a metade da força ou menos.", onConfirm: () => end(u),
-        bravery: u.battleshocked ? null : row(btn("Insane Bravery (1 CP): passa sem rolar", "small", () => { useStrat(pk, "Insane Bravery", 1, u); M().bravery[pk] = true; end(u); }, !!M().bravery[pk] || !canStrat(pk, "Insane Bravery", 1))) })));
+        bravery: u.battleshocked || !learned("Insane Bravery") ? null : row(btn("Insane Bravery (1 CP): passa sem rolar", "small", () => { useStrat(pk, "Insane Bravery", 1, u); M().bravery[pk] = true; end(u); }, !!M().bravery[pk] || !canStrat(pk, "Insane Bravery", 1))) })));
     } },
   { id: "cmd-abil", phase: "command", title: "Abilities da Command phase",
     skip: () => !Object.values(mainAb).some(f => f(act())),
@@ -780,7 +851,11 @@ const STEPS = [
       if (!out.children.length) out.appendChild(h("p", "", "Está tudo usado."));
       return out;
     } },
-  { id: "cmd-end", phase: "command", title: "Missão", view: () => stack(vpPad("playerA", "Command phase"), vpPad("playerB", "Command phase")) },
+  { id: "cmd-end", phase: "command", title: "Missão", skip: () => state.game.round === 1 || state.game.round === 5, pending: primaryPending,
+    view: () => {
+      const pk = act(), swap = M().level > 1 && !M().swapped[pk] && M().cards[pk].length;
+      return stack(primaryPanel(), swap ? panel(h("h2", "", "Trocar uma carta"), h("p", "", "1 vez por batalha, por 1 CP: deita fora uma secundária e tira outra."), row(...M().cards[pk].map(n => btn("Trocar " + n, "small", () => { state.setup[pk].cp -= 1; M().swapped[pk] = true; dropCard(pk, n); const have = M().cards[pk].length; drawCards(pk); M().cards[pk].length = Math.min(M().cards[pk].length, have + 1); }, state.setup[pk].cp < 1)))) : null, fixVp());
+    } },
   { id: "move", phase: "movement", title: "Mover as unidades",
     pending: () => { const n = onTable(act()).filter(u => !moveOf(u)).length; return n ? [(n === 1 ? "Falta marcar 1 unidade" : "Faltam marcar " + n + " unidades") + ": contam como paradas."] : []; },
     leave: () => onTable(act()).filter(u => !moveOf(u)).forEach(u => setMove(u, "still")),
@@ -847,9 +922,9 @@ const STEPS = [
       h("p", "", "Primeiro " + pname(act()) + ", depois " + pname(opp()) + "."), pairsEditor());
     } },
   { id: "turn-end", phase: "fight", side: "x", title: "Fim do turno",
-    pending: () => lostReserves().map(u => uname(u) + " ficou na reserva até ao fim da ronda 3: é destruída."),
+    pending: () => primaryPending().concat(lostReserves().map(u => uname(u) + " ficou na reserva até ao fim da ronda 3: é destruída.")),
     leave: () => lostReserves().forEach(u => { u.groups.forEach(g => { g.liveCount = 0; }); delete M().reserves[u.id]; }),
-    view: () => stack(h("p", "", "Contem os objetivos e vejam a carta da missão."), vpPad("playerA", "Fim do turno"), vpPad("playerB", "Fim do turno")) },
+    view: () => stack(primaryPanel(), cardsScoring(act()), cardsScoring(opp()), fixVp()) },
 ];
 const shockList = () => onTable(act()).filter(u => needsBattleshockTest(u) && !(M().tested[T()] || {})[u.id]);
 const lateFighters = () => M().fight ? allOnTable().filter(u => engaged(u) && !acted(u)) : [];
@@ -861,7 +936,7 @@ function nextStep() {
   return null;
 }
 function goTo(step) {
-  M().step = step.id; M().sel = null; M().queue = []; M().snap = null;
+  M().step = step.id; M().sel = null; M().queue = []; M().snap = null; M().hold = null;
   state.game.phase = step.phase; state.cycle = emptyCycle();
   const k = T() + step.id;
   if (step.enter && !M().entered[k]) { M().entered[k] = true; step.enter(); if (step.id === "fight") M().fight.key = T(); }
@@ -903,12 +978,12 @@ function stratRelevant(s, pk) {
 const OVERLAYS = {
   strat: () => {
     const now = s => ["playerA", "playerB"].some(pk => stratRelevant(s, pk));
-    const list = ESTRATAGEMAS.slice().sort((a, b) => now(b) - now(a));
+    const list = ESTRATAGEMAS.filter(s => learned(s.name)).sort((a, b) => now(b) - now(a));
     const box = h("div", "", null, list.map(s => h("div", "strat" + (now(s) ? "" : " far"), null, [
-      stack(row(h("h3", "", s.name), h("span", "gold", s.cost + " CP")), h("span", "sec", s.when), h("span", "", s.effect)),
+      stack(row(h("h3", "", s.name), (NIVEL_STRAT[s.name] || 3) === M().level && M().level < 4 ? h("span", "tag good", "Novo") : null, h("span", "gold", s.cost + " CP")), h("span", "sec", s.when), h("span", "", s.effect)),
       h("div", "row", null, ["playerA", "playerB"].filter(pk => stratRelevant(s, pk)).map(pk => btn(stratUsed(pk, s.name) ? "Usado" : pname(pk) + " usa", "small", () => { useStrat(pk, s.name, s.cost); ui.over = null; }, !canStrat(pk, s.name, s.cost))))])));
-    return [row(h("h1", "", "Stratagems"), closeBtn()), h("p", "sec", "Cada um: 1 vez por fase e por jogador. Uma unidade battle-shocked não pode ser alvo. Os do detachment estão nas vossas folhas:"),
-      row(...["playerA", "playerB"].map(pk => btn("Detachment, " + pname(pk) + ": −1 CP", "small", () => { state.setup[pk].cp -= 1; M().notes.push("Stratagem do detachment: " + pname(pk) + " gastou 1 CP."); }, state.setup[pk].cp < 1))), box];
+    return [row(h("h1", "", "Stratagems"), closeBtn()), h("p", "sec", "Cada um: 1 vez por fase e por jogador. Uma unidade battle-shocked não pode ser alvo. " + (M().level < 4 ? "Nível " + M().level + ": só os que já estão a aprender." : "Os do detachment estão nas vossas folhas:")),
+      M().level < 4 ? null : row(...["playerA", "playerB"].map(pk => btn("Detachment, " + pname(pk) + ": −1 CP", "small", () => { state.setup[pk].cp -= 1; M().notes.push("Stratagem do detachment: " + pname(pk) + " gastou 1 CP."); }, state.setup[pk].cp < 1))), box];
   },
   unit: () => {
     const u = real(ui.over.id); if (!u) return [closeBtn()];
@@ -926,10 +1001,13 @@ const OVERLAYS = {
   score: () => [row(h("h1", "", "Pontos e CP"), closeBtn()), ...["playerA", "playerB"].map(pk => h("div", "adj", null, [h("span", "", "CP de " + pname(pk)), h("div", "ctl", null, [btn("−", "", () => { state.setup[pk].cp = Math.max(0, state.setup[pk].cp - 1); }), h("b", "", String(state.setup[pk].cp)), btn("+", "", () => { state.setup[pk].cp += 1; })])])),
     vpPad("playerA", "Correção"), vpPad("playerB", "Correção"),
     h("div", "", null, ["playerA", "playerB"].map(pk => h("p", "sec", pname(pk) + ": " + ([1, 2, 3, 4, 5].map(r => { const v = state.game.score[pk].filter(e => e.round === r).reduce((s, e) => s + e.vp, 0); return "ronda " + r + ", " + v; }).join("; ")) + ".")))],
+  mission: () => [row(h("h1", "", "Missões"), closeBtn()), panel(h("h2", "", "Take and Hold"), h("ul", "", null, PRIMARIA.map(t => h("li", "", t)))), cardsPanel(act()), cardsPanel(opp()),
+    h("p", "sec", "Um objetivo é de quem lá tiver mais OC somado. Máximo: 15 VP por ronda e 45 por jogo na missão, e o mesmo nas secundárias.")],
   army: () => [row(h("h1", "", pname(ui.over.pk)), closeBtn()), tiles(unitsOf(ui.over.pk).map(u => tile(u, { done: !alive(u), pick: () => { ui.over = { kind: "unit", id: u.id }; } })))],
   menu: () => [row(h("h1", "", "Menu"), closeBtn()),
-    M().started ? row(btn(ui.over.sure ? "Toca outra vez para apagar este jogo" : "Novo jogo", ui.over.sure ? "primary" : "", () => { if (!ui.over.sure) { ui.over.sure = true; return; } const old = M(); startNewGame(); state.game.mesa = Object.assign(freshMesa(), { warlord: old.warlord }); ui.over = null; })) : null,
+    M().started ? row(btn(ui.over.sure ? "Toca outra vez para apagar este jogo" : "Novo jogo", ui.over.sure ? "primary" : "", () => { if (!ui.over.sure) { ui.over.sure = true; return; } const old = M(); startNewGame(); state.game.mesa = Object.assign(freshMesa(), { warlord: old.warlord, level: old.level }); ui.over = null; })) : null,
     M().started && !state.game.ended ? row(btn("Terminar o jogo agora", "", () => { state.game.ended = true; ui.over = null; })) : null,
+    M().started ? levelPicker() : null,
     row(btn("Abrir a app antiga", "quiet", () => { window.location.href = "index.html"; })),
     h("p", "sec", "Fichas de " + RULES_VERSION_DATE + ", pontos " + POINTS_VERSION + ". Versão " + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?") + ".")],
   add: () => {
@@ -964,13 +1042,13 @@ function setupView() {
       }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })]);
   };
   const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
-  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo")]), h("div", "setup", null, [col("playerA"), col("playerB")]),
-    ready ? h("div", "remind", null, [h("b", "", "Antes de começar"), h("ul", "", null, ["Escolham o detachment, os enhancements e a missão.", "Marquem o Warlord de cada um. O Captain, o Warboss e o Neurotyrant dão +1 CP por ronda.", "Os líderes juntam-se às unidades agora, não durante o jogo."].concat(remindersFor("setup")).map(t => h("li", "", t)))]) : null]);
+  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo")]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
+    ready ? h("div", "remind", null, [h("b", "", "Antes de começar"), h("ul", "", null, ["Marquem os objetivos: um em casa de cada jogador e os outros no meio. Cada objetivo é uma zona de terreno inteira.", M().level > 3 ? "Escolham o detachment e os enhancements." : null, "Marquem o Warlord de cada um. O Captain, o Warboss e o Neurotyrant dão +1 CP por ronda.", "Os líderes juntam-se às unidades agora, não durante o jogo."].concat(remindersFor("setup")).filter(Boolean).map(t => h("li", "", t)))]) : null]);
 }
 function startGame(first) {
   const old = M();
   startNewGame();
-  state.game.mesa = Object.assign(freshMesa(), { started: true, reserves: old.reserves, warlord: old.warlord });
+  state.game.mesa = Object.assign(freshMesa(), { started: true, reserves: old.reserves, warlord: old.warlord, level: old.level });
   state.game.firstPlayerKey = first; state.game.activePlayerKey = first;
   goTo(STEPS[0]);
 }
@@ -1017,6 +1095,7 @@ function dock() {
     return d;
   }
   d.appendChild(btn("Stratagems", "", () => { ui.over = { kind: "strat" }; }));
+  d.appendChild(btn("Missões", "", () => { ui.over = { kind: "mission" }; }));
   const busy = M().queue.length || state.cycle.step > 0 || M().snap, n = nextStep();
   d.appendChild(btn("Seguinte: " + (n ? n.title : state.game.round === 5 && act() === secondPlayerKey() ? "fim do jogo" : "turno de " + pname(opp())), "primary next", () => goNext(false), busy));
   return d;

@@ -7,7 +7,7 @@ const LEMBRETES = {
   "cmd-start": [],
   "cmd-shock": ["Battle-shocked: não conta para objetivos, não faz ações e não pode ser alvo dos teus stratagems."],
   "cmd-abil": [],
-  "cmd-end": ["Vejam a carta da missão: pode haver pontos ou cartas no fim da Command phase."],
+  "cmd-end": ["Unidades battle-shocked não contam para controlar objetivos."],
   "move": [
     "Cada modelo acaba a 2\" de outro da unidade e a 9\" de todos os outros.",
     "Unidade engaged: ou fica, ou recua (fall back).",
@@ -73,4 +73,37 @@ const ESTRATAGEMAS = [
   { name: "Heroic Intervention", cost: 1, who: "o", steps: ["charge-react"], when: "No fim da Charge phase do adversário.", effect: "Uma unidade tua, não engaged e a 12\" de um inimigo, faz charge a quem fez charge agora. Por mais 1 CP: a qualquer inimigo a 6\"." },
   { name: "Epic Challenge", cost: 1, who: "x", steps: ["fight"], when: "Quando uma unidade tua com CHARACTER é escolhida para lutar.", effect: "Um CHARACTER ganha [PRECISION] no combate, até ao fim da fase." },
   { name: "Counteroffensive", cost: 2, who: "o", steps: ["fight"], when: "Na Fight phase do adversário, logo depois de uma unidade dele lutar.", effect: "Uma unidade tua ganha Fights First e é a próxima que escolhes para lutar." },
+];
+
+// Níveis de aprendizagem: cada um junta stratagems e secundárias ao anterior.
+const NIVEIS = [
+  { n: 1, text: "Take and Hold e uma carta secundária de cada vez, das 4 mais simples. 3 stratagems." },
+  { n: 2, text: "Duas cartas por turno, de 8. Mais 3 stratagems." },
+  { n: 3, text: "10 cartas e todos os stratagems base." },
+  { n: 4, text: "Igual ao 3, mais os stratagems do detachment." },
+];
+const NIVEL_STRAT = { "Command Re-roll": 1, "Fire Overwatch": 1, "Counteroffensive": 1, "Insane Bravery": 2, "Smokescreen": 2, "Heroic Intervention": 2 }; // os outros: 3
+
+// Missão primária: Battlefield Dominance (Take and Hold contra Take and Hold), Mission Deck 2026-27.
+// Máximos: 15 por ronda e 45 por jogo, tanto na primária como nas secundárias.
+const PRIMARIA = [
+  "Rondas 1 e 2, no fim do teu turno: 2 VP se controlas mais objetivos do que o adversário.",
+  "Da ronda 2 à 4, no fim da tua Command phase: 3 VP por cada objetivo teu. Se um deles é o de tua casa, cada um dos outros vale mais 2.",
+  "Na ronda 5 essa conta faz-se no fim do teu turno.",
+];
+
+// Secundárias Tactical escolhidas por serem fáceis de perceber (Mission Deck 2026-27, consultado a
+// 2026-12-28 em wahapedia.ru). when: "x" fim de qualquer turno, "a" fim do teu, "o" fim do turno do
+// adversário. from: ronda a partir da qual a app a tira (antes disso a carta manda ou deixa trocar).
+const SECUNDARIAS = [
+  { name: "No Prisoners", lvl: 1, when: "x", text: "Destrói unidades inimigas neste turno.", vp: [["1 unidade", 2], ["2 unidades", 4], ["3 ou mais", 5]] },
+  { name: "Overwhelming Force", lvl: 1, when: "x", text: "Destrói unidades inimigas que começaram o turno num objetivo.", vp: [["1 unidade", 3], ["2 ou mais", 5]] },
+  { name: "Secure No Man's Land", lvl: 1, when: "a", text: "Controla 2 ou mais objetivos fora das zonas de deployment. O de tua casa não conta.", vp: [["Consegui", 5]] },
+  { name: "Behind Enemy Lines", lvl: 1, when: "a", from: 2, text: "Tem unidades inteiras dentro da zona de deployment do adversário. As battle-shocked não contam.", vp: [["1 unidade", 3], ["2 ou mais", 5]] },
+  { name: "Assassination", lvl: 2, when: "x", text: "Destrói um CHARACTER inimigo neste turno, ou tem-nos todos destruídos.", vp: [["Consegui", 5]] },
+  { name: "Centre Ground", lvl: 2, when: "a", text: "Tem uma unidade a 3\" do centro da mesa, sem inimigos perto. As battle-shocked não contam.", vp: [["Nenhum inimigo a 3\"", 3], ["Nenhum inimigo a 6\"", 5]] },
+  { name: "Engage on All Fronts", lvl: 2, when: "a", text: "Divide a mesa em 4 quartos. Tem uma unidade inteira em cada um, a mais de 6\" do centro. As battle-shocked não contam.", vp: [["Em 3 quartos", 3], ["Nos 4 quartos", 5]] },
+  { name: "Defend Stronghold", lvl: 2, when: "o", from: 2, text: "Controla o objetivo de tua casa no fim do turno do adversário.", vp: [["Controlo", 3], ["E sem inimigos na minha zona", 5]] },
+  { name: "Forward Position", lvl: 3, when: "a", from: 2, text: "Controla o objetivo de casa do adversário, ou todos os de expansão.", vp: [["Consegui", 5]] },
+  { name: "Bring It Down", lvl: 3, when: "x", text: "Destrói um modelo inimigo com W 10 ou mais neste turno.", vp: [["Consegui", 5]], big: true },
 ];

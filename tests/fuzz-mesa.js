@@ -7,6 +7,7 @@ const win = loadApp({ page: "mesa.html", beforeParse: w => { w.addEventListener(
 const st = win.__state, lib = Object.values(win.__RAW_UNITS), f = n => win.findDatasheet(win.__library, n);
 const pick = a => a[Math.floor(rnd() * a.length)];
 function armies() {
+  st.game.mesa.level = 1 + Math.floor(rnd() * 4);
   const facs = lib.slice().sort(() => rnd() - 0.5).slice(0, 2);
   facs.forEach((list, i) => list.forEach(d => { const ds = f(d.name); if ((ds.support_for || []).length && !(ds.leader_for || []).length) return;
     const l = win.leadersFor(ds).filter(x => win.remainingCount(x) > 0), s = win.supportersFor(ds).filter(x => win.remainingCount(x) > 0);
