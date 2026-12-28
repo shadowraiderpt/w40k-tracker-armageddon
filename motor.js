@@ -72,8 +72,8 @@ const RAW_UNITS = {
         {"name":"Bolt pistol","keywords":["CLOSE-QUARTERS"],"range":"12\"","A":1,"BS":"3+","S":5,"AP":-1,"D":1},
         {"name":"Bolt rifle - focused","profileOf":"Bolt rifle","keywords":["RAPID FIRE 1","HEAVY"],"range":"24\"","A":1,"BS":"3+","S":6,"AP":-1,"D":2},
         {"name":"Bolt rifle - saturation","profileOf":"Bolt rifle","keywords":["RAPID FIRE 1","ASSAULT"],"range":"24\"","A":2,"BS":"3+","S":5,"AP":-1,"D":1},
-        {"name":"Grenade launcher - frag","profileOf":"Grenade launcher","keywords":["BLAST 1"],"range":"24\"","A":4,"BS":"3+","S":4,"AP":-1,"D":1,"perModels":5},
-        {"name":"Grenade launcher - krak","profileOf":"Grenade launcher","keywords":["RAPID FIRE 1"],"range":"24\"","A":1,"BS":"3+","S":10,"AP":-2,"D":3,"perModels":5}
+        {"name":"Grenade launcher - frag","additional":true,"profileOf":"Grenade launcher","keywords":["BLAST 1"],"range":"24\"","A":4,"BS":"3+","S":4,"AP":-1,"D":1,"perModels":5},
+        {"name":"Grenade launcher - krak","additional":true,"profileOf":"Grenade launcher","keywords":["RAPID FIRE 1"],"range":"24\"","A":1,"BS":"3+","S":10,"AP":-2,"D":3,"perModels":5}
       ],
       "melee_weapons":[
         {"name":"Knives and fists","range":"Melee","A":3,"WS":"3+","S":5,"AP":0,"D":1},
@@ -185,10 +185,10 @@ const RAW_UNITS = {
         {"key":"boyz","label":"Boyz","stats":{"M":"6\"","T":5,"SV":"5+","W":1,"LD":"7+","OC":2},"count":9}
       ],
       "ranged_weapons":[
-        {"name":"Slugga","keywords":["CLOSE-QUARTERS","LETHAL HITS"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"12\"","A":1,"BS":"5+","S":4,"AP":0,"D":1},
-        {"name":"Shoota","keywords":["LETHAL HITS","RAPID FIRE 1"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":2,"BS":"5+","S":4,"AP":0,"D":1},
-        {"name":"Kombi-skorcha - Shoota","keywords":["LETHAL HITS","RAPID FIRE 1"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":2,"BS":"5+","S":4,"AP":0,"D":1,"perModels":10,"wargear_note":"só o Nob"},
-        {"name":"Kombi-skorcha - Skorcha","keywords":["BLAST 1","TORRENT"],"range":"12\"","A":3,"BS":"N/A","S":5,"AP":0,"D":1,"perModels":10,"wargear_note":"só o Nob"},
+        {"name":"Slugga","exceptPer":10,"keywords":["CLOSE-QUARTERS","LETHAL HITS"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"12\"","A":1,"BS":"5+","S":4,"AP":0,"D":1},
+        {"name":"Shoota","exceptPer":10,"keywords":["LETHAL HITS","RAPID FIRE 1"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":2,"BS":"5+","S":4,"AP":0,"D":1},
+        {"name":"Kombi-skorcha - Shoota","keywords":["LETHAL HITS","RAPID FIRE 1"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":2,"BS":"5+","S":4,"AP":0,"D":1,"perModels":10,"nob":true,"wargear_note":"só o Nob"},
+        {"name":"Kombi-skorcha - Skorcha","keywords":["BLAST 1","TORRENT"],"range":"12\"","A":3,"BS":"N/A","S":5,"AP":0,"D":1,"perModels":10,"nob":true,"wargear_note":"só o Nob"},
         {"name":"Big Shoota","perModels":10,"keywords":["LETHAL HITS","RAPID FIRE 2"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"36\"","A":3,"BS":"5+","S":4,"AP":0,"D":1},
         {"name":"Rokkit Launcha - Busta","profileOf":"Rokkit Launcha","perModels":10,"range":"24\"","A":2,"BS":"5+","S":10,"AP":-2,"D":3},
         {"name":"Rokkit Launcha - Blasta","profileOf":"Rokkit Launcha","perModels":10,"keywords":["BLAST 2"],"range":"24\"","A":2,"BS":"5+","S":4,"AP":0,"D":1},
@@ -208,7 +208,7 @@ const RAW_UNITS = {
     {"name":"Wartrakks","points":70,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","pointsBySize":{"1":70,"2":130},"bustEm":true,"abilities":["Speednob Support: Lone Operative enquanto todos os modelos estiverem a 3\" de outra unidade SPEED FREEKS amiga","Bust 'Em: depois de disparar, escolhe 1 unidade inimiga atingida; até ao fim do turno, os ataques SPEED FREEKS contra ela têm [LETHAL HITS]"],"keywords":["MOUNTED","SPEED FREEKS"],"stats":{"M":"12\"","T":6,"SV":"4+","InvSV":"6+","W":7,"LD":"7+","OC":3},
       "ranged_weapons":[
         {"name":"Kustom Shoota","keywords":["LETHAL HITS","RAPID FIRE 2"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"18\"","A":4,"BS":"5+","S":4,"AP":0,"D":1},
-        {"name":"Multi-busta Launcha","range":"24\"","A":"D3+3","BS":"5+","S":10,"AP":-2,"D":3}
+        {"name":"Multi-busta Launcha","additional":true,"range":"24\"","A":"D3+3","BS":"5+","S":10,"AP":-2,"D":3}
       ],
       "melee_weapons":[{"name":"Kustom Choppa","range":"Melee","A":4,"WS":"3+","S":5,"AP":-2,"D":2}],
       "defaultCount":1},
@@ -574,6 +574,11 @@ function maxModelsAttacking(attacker, weapon) {
   if (typeof weapon.perModels === "number") {
     const initial = attackingGroupsFor(attacker, weapon).reduce((s, g) => s + g.initialCount, 0);
     return Math.min(total, Math.max(1, Math.floor(initial / weapon.perModels)));
+  }
+  // exceptPer: 1 em cada N modelos não tem esta arma (ex: o Nob dos Boyz não tem Shoota nem Slugga).
+  if (typeof weapon.exceptPer === "number") {
+    const initial = attackingGroupsFor(attacker, weapon).reduce((s, g) => s + g.initialCount, 0);
+    return Math.min(total, initial - Math.floor(initial / weapon.exceptPer));
   }
   return total;
 }

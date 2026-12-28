@@ -282,6 +282,46 @@ test("[CLOSE-QUARTERS] ao contrário: quem disparou a pistola já não usa o bol
   assertEqual(win.maxModelsAttacking(x, get(/^Bolt rifle - saturation/)), all - 3);
 });
 
+test("Todas as unidades: disparar tudo nunca dá mais tiros do que modelos, e pistola e outras armas não se juntam", () => {
+  const all = loadApp({ page: "mesa.html" }), units = all.eval("RAW_UNITS"); let seen = 0;
+  Object.keys(units).forEach(f => units[f].forEach(d => {
+    if ((d.ranged_weapons || []).length < 2 || d.keywords.some(k => /MONSTER|VEHICLE/.test(k))) return;
+    const n = (d.ranged_weapons || []).length;
+    [0, 1].forEach(back => {
+      const { win, ids } = game(w => ({ x: add(w, "playerA", d.name), y: add(w, "playerB", d.name === "Boyz" ? "Gretchin" : "Boyz") }));
+      goto(win, "shoot"); const x = win.findInstance(ids.x), live = win.totalLive(x);
+      const ws = win.weaponsForPhase(x, "shooting"); let main = 0, cq = 0, extra = 0;
+      (back ? ws.slice().reverse() : ws).forEach(w => {
+        const k = win.isWeaponUsed(ids.x, w) ? 0 : win.maxModelsAttacking(x, w); if (!k) return;
+        win.__state.cycle.modelsAttacking = k; win.markWeaponUsed(ids.x, w);
+        if (win.eval("isCloseQuarters")(w)) cq += k; else if (w.additional) extra = Math.max(extra, k); else main += k;
+      });
+      seen++;
+      assert(main + cq <= live, d.name + ": " + (main + cq) + " tiros de " + live + " modelos");
+      assert(cq + extra <= live, d.name + ": pistola e arma extra no mesmo modelo");
+    });
+  }));
+  assert(seen >= 14, "unidades vistas: " + seen);
+});
+
+test("Boyz: o Nob não tem Shoota nem Slugga; as especiais descontam-se das Shootas", () => {
+  const { win, ids } = game(squads); goto(win, "shoot");
+  const x = win.findInstance(ids.boyz), ws = win.weaponsForPhase(x, "shooting"), get = n => ws.find(w => w.name === n), max = n => win.maxModelsAttacking(x, get(n));
+  const fire = (n, k) => { win.__state.cycle.modelsAttacking = k; win.markWeaponUsed(ids.boyz, get(n)); };
+  assertEqual(max("Shoota"), 9); assertEqual(max("Slugga"), 9);
+  fire("Big Shoota", 1); fire("Kombi-skorcha - Skorcha", 1); assertEqual(max("Shoota"), 8);
+  fire("Shoota", 8); assertEqual([max("Slugga"), max("Burna")].join(), "0,0");
+  const o = game(squads); goto(o.win, "shoot"); const y = o.win.findInstance(o.ids.boyz), wy = o.win.weaponsForPhase(y, "shooting"), m = n => o.win.maxModelsAttacking(y, wy.find(w => w.name === n));
+  o.win.__state.cycle.modelsAttacking = 9; o.win.markWeaponUsed(o.ids.boyz, wy.find(w => w.name === "Shoota"));
+  assertEqual([m("Slugga"), m("Big Shoota"), m("Rokkit Launcha - Busta"), m("Kombi-skorcha - Skorcha")].join(), "0,0,0,1", "só falta o Nob");
+});
+
+test("Wartrakks disparam as duas armas; a Land Speeder só uma das duas do meio", () => {
+  const { win, ids } = game(w => ({ ls: add(w, "playerA", "Land Speeder"), wt: add(w, "playerB", "Wartrakks") })); goto(win, "shoot");
+  const run = (id, a, b) => { const x = win.findInstance(id), ws = win.weaponsForPhase(x, "shooting"), g = n => ws.find(w => w.name === n); win.__state.cycle.modelsAttacking = win.maxModelsAttacking(x, g(a)); win.markWeaponUsed(id, g(a)); return win.maxModelsAttacking(x, g(b)); };
+  assert(run(ids.wt, "Kustom Shoota", "Multi-busta Launcha") > 0); assertEqual(run(ids.ls, "Onslaught gatling cannon", "Pyrecannon"), 0);
+});
+
 test("Palavras das armas: todas as que existem nas fichas têm explicação", () => {
   const win = loadApp({ page: "mesa.html" });
   const known = Object.keys(win.eval("PALAVRAS_ARMA")), miss = new Set();

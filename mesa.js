@@ -382,24 +382,35 @@ function availModels(u, w, extra) {
     const busy = uses.filter(x => x.melee && x.keys.some(k => keys.includes(k))).reduce((s, x) => s + x.n, 0);
     left = Math.min(left, attackingGroupsFor(u, w).reduce((s, g) => s + g.liveCount, 0) - busy);
   }
-  // [CLOSE-QUARTERS] 24.07: cada modelo dispara essas armas ou as outras, nunca as duas.
-  if (w.range !== "Melee" && !weaponSourceIsMV(w)) left = Math.min(left, attackingGroupsFor(u, w).reduce((s, g) => s + g.liveCount, 0) - otherKind(uses, w, keys));
+  if (w.range !== "Melee" && !weaponSourceIsMV(w)) {
+    const gs = attackingGroupsFor(u, w), live = gs.reduce((s, g) => s + g.liveCount, 0), start = gs.reduce((s, g) => s + g.initialCount, 0);
+    left = Math.min(left, live - busyShooting(uses, w, keys));
+    // Nos Boyz, 1 em cada 10 é o Nob: tem armas só dele e não tem as dos outros.
+    if ((findDatasheet(library, w.sourceDatasheet).ranged_weapons || []).some(r => r.nob)) {
+      const nobs = Math.max(1, Math.floor(start / 10));
+      left = Math.min(left, (w.nob ? nobs : start - nobs) - busyShooting(uses.filter(x => !!x.nob === !!w.nob), w, keys));
+    }
+  }
   return Math.max(0, left);
 }
-// Modelos que já dispararam com o outro tipo de arma (pistola contra as restantes).
-function otherKind(uses, w, keys) {
-  const by = {};
-  uses.filter(x => !x.fight && !!x.cq !== isCloseQuarters(w) && x.keys.some(k => keys.includes(k))).forEach(x => { by[x.wid] = (by[x.wid] || 0) + x.n; });
-  return Math.max(0, ...Object.values(by));
+// Quantos modelos desta ficha já não podem disparar a arma w. Cada modelo tem uma arma de tiro (as
+// especiais substituem a normal), ou a pistola [CLOSE-QUARTERS] em vez dela (24.07). As armas com
+// "additional" (Grenade launcher, Multi-busta dos Wartrakks) somam-se à normal, mas não à pistola.
+function busyShooting(uses, w, keys) {
+  const mine = uses.filter(x => !x.fight && x.keys.some(k => keys.includes(k))), sum = l => l.reduce((s, x) => s + x.n, 0);
+  if (w.additional) return sum(mine.filter(x => x.cq));
+  const main = sum(mine.filter(x => !x.add));
+  return isCloseQuarters(w) ? Math.max(main, sum(mine.filter(x => x.add))) : main;
 }
-function cqBlocked(u, w) {
+function whyBusy(u, w) {
   if (w.range === "Melee" || availModels(u, w) > 0) return null;
-  const wid = weaponIdentity(w), own = usesOf(u.id).filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0);
-  if (own >= _maxModels(u, w)) return null; // já disparou: sai da lista
-  return isCloseQuarters(w) ? "Estes modelos já dispararam outra arma. Cada um usa a pistola ou as outras, não as duas." : "Estes modelos já dispararam a pistola. Cada um usa a pistola ou as outras, não as duas.";
+  const wid = weaponIdentity(w), keys = attackingGroupsFor(u, w).map(g => g.key), uses = usesOf(u.id);
+  if (uses.filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0) >= _maxModels(u, w)) return null; // já disparou: sai da lista
+  const pistol = isCloseQuarters(w) || uses.some(x => x.cq && x.keys.some(k => keys.includes(k)));
+  return "Estes modelos já dispararam outra arma." + (pistol ? " Cada um usa a pistola ou as outras, não as duas." : "");
 }
 function useRecord(u, w, n) {
-  return { wid: weaponIdentity(w), n: n > 0 ? n : 999, fight: w.range === "Melee", cq: isCloseQuarters(w), melee: w.range === "Melee" && !hasKeyword(w, "EXTRA ATTACKS"), keys: attackingGroupsFor(u, w).map(g => g.key) };
+  return { wid: weaponIdentity(w), n: n > 0 ? n : 999, fight: w.range === "Melee", cq: isCloseQuarters(w), add: !!w.additional, nob: !!w.nob, melee: w.range === "Melee" && !hasKeyword(w, "EXTRA ATTACKS"), keys: attackingGroupsFor(u, w).map(g => g.key) };
 }
 maxModelsAttacking = (u, w) => availModels(u, w);
 isWeaponUsed = (id, w) => { const u = findInstance(id); return !u || availModels(u, w) <= 0; };
@@ -508,10 +519,12 @@ renderPicker = (instances, phaseKey) => {
 
   if (c.weaponIdx === "") {
     wrap.appendChild(h("h3", "", "Com que arma?"));
+    const main = {}; if (phaseKey === "shooting") free.forEach(([w]) => { if (!w.additional && !isCloseQuarters(w) && !weaponSourceIsMV(w) && availModels(u, w)) (main[w.sourceDatasheet] = main[w.sourceDatasheet] || new Set()).add(weaponIdentity(w)); });
+    if (Object.values(main).some(x => x.size > 1)) wrap.appendChild(h("p", "sec", "Cada modelo só dispara a arma que tem na mão. Usa só as que as tuas miniaturas têm, e começa pelas especiais: a app desconta-as das outras."));
     const usable = free.map(([, i]) => i), shown = [];
     weapons.forEach((w, i) => {
       if (usable.includes(i)) { shown.push(w); wrap.appendChild(wpnBtn(u, w, i, phaseKey)); return; }
-      const why = phaseKey === "shooting" ? cqBlocked(u, w) : null; if (!why) return;
+      const why = phaseKey === "shooting" ? whyBusy(u, w) : null; if (!why) return;
       const b = wpnBtn(u, w, i, phaseKey); b.disabled = true; b.querySelector(".kw").textContent = why; wrap.appendChild(b);
     });
     wrap.appendChild(weaponWords(shown));
@@ -1069,7 +1082,7 @@ const OVERLAYS = {
         g.stats.W > 1 ? h("div", "adj", null, [h("span", "", "Wounds do modelo ferido"), h("div", "ctl", null, [btn("−", "", () => fix(g, "woundsRemainingOnCurrent", -1, 1, g.stats.W)), h("b", "", g.woundsRemainingOnCurrent + "/" + g.stats.W), btn("+", "", () => fix(g, "woundsRemainingOnCurrent", 1, 1, g.stats.W))])]) : null)),
       row(btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), btn(inReserve(u) ? "Está na mesa" : "Está na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
         moveOf(u) ? btn("Apagar o movimento", "small", () => { delete M().moves[T()][u.id]; }) : null, chargeOf(u) ? btn("Apagar o charge", "small", () => { delete M().charges[T()][u.id]; }) : null),
-      h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt])];
+      h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt]), weaponWords(["shooting", "fight"].flatMap(ph => weaponsForPhase(findInstance(u.id), ph)))];
   },
   score: () => [row(h("h1", "", "Pontos e CP"), closeBtn()), ...["playerA", "playerB"].map(pk => h("div", "adj", null, [h("span", "", "CP de " + pname(pk)), h("div", "ctl", null, [btn("−", "", () => { state.setup[pk].cp = Math.max(0, state.setup[pk].cp - 1); }), h("b", "", String(state.setup[pk].cp)), btn("+", "", () => { state.setup[pk].cp += 1; })])])),
     vpPad("playerA", "Correção"), vpPad("playerB", "Correção"),
