@@ -122,13 +122,13 @@ const EXERCITOS = [
   { size: "Rápido", faction: "Orks", text: "Muitos Boyz para chegar ao combate depressa. Os Gretchin guardam a casa.", units: [
     ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Weirdboy"], ["Gretchin", 10], ["Wartrakks", 1]] },
   { size: "Rápido", faction: "Tyranids", text: "Muitos bichos pequenos para os objetivos, com um monstro à frente.", units: [
-    ["Neurogaunts", 11, "Neurotyrant"], ["Termagants", 20], ["Psychophage", 1], ["Von Ryan's Leapers", 3], ["Barbgaunts", 5]] },
+    ["Neurogaunts", 11, "Neurotyrant"], ["Termagants", 10], ["Termagants", 10], ["Psychophage", 1], ["Von Ryan's Leapers", 3], ["Barbgaunts", 5]] },
   { size: "Médio", faction: "Space Marines", text: "O rápido com o Chaplain a liderar os Vanguard e o Land Speeder, sem o Ancient.", units: [
     ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5], ["Vanguard Veteran Squad with Jump Packs", 5, "Chaplain with Jump Pack"], ["Eradicator Squad with Heavy Bolters", 3], ["Land Speeder", 1]] },
   { size: "Médio", faction: "Orks", text: "O rápido com o Big Mek Dakkarig, e o Bigboss no lugar do Weirdboy.", units: [
     ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Bigboss"], ["Gretchin", 10], ["Wartrakks", 1], ["Big Mek Dakkarig", 1]] },
   { size: "Médio", faction: "Tyranids", text: "Gargoyles a voar, o Exocrine a disparar de longe e o Neurolictor infiltrado.", units: [
-    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 20], ["Exocrine", 1], ["Neurolictor", 1]] },
+    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Exocrine", 1], ["Neurolictor", 1]] },
 ];
 
 // Ajuda do botão "?": o que é o passo e o que se toca na app. Um texto por passo de STEPS.

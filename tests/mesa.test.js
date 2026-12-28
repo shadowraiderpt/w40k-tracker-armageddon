@@ -326,7 +326,7 @@ test("Preparar o jogo: cada unidade diz quantas miniaturas tem, com o líder à 
   const win = loadApp({ page: "mesa.html" });
   const a = win.eval("EXERCITOS").find(x => x.size === "Rápido" && x.faction === "Tyranids");
   win.loadArmy(a, "playerA"); win.render(); const t = text(win);
-  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "20 miniaturas", "3 miniaturas", "5 miniaturas"].forEach(x => assert(t.includes(x), x));
+  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "10 miniaturas", "3 miniaturas", "5 miniaturas"].forEach(x => assert(t.includes(x), x));
   assert(/(^|\D)1 miniatura(?!s)/.test(t), "Psychophage");
 });
 
