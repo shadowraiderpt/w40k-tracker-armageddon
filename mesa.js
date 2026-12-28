@@ -975,6 +975,14 @@ function stratRelevant(s, pk) {
   if (!s.steps) return true;
   return s.steps.includes(M().step) && (s.who === "x" || (s.who === "a") === (pk === act()));
 }
+// Tira todas as unidades dos dois jogadores e recomeça; ficam os nomes e o nível. Dá para desfazer.
+function clearAll() {
+  const level = M().level;
+  ["playerA", "playerB"].forEach(pk => { state.setup[pk].units = []; });
+  startNewGame();
+  state.game.mesa = Object.assign(freshMesa(), { level });
+  state.cycle = emptyCycle(); ui.over = null; ui.confirm = null;
+}
 const OVERLAYS = {
   strat: () => {
     const now = s => ["playerA", "playerB"].some(pk => stratRelevant(s, pk));
@@ -1006,6 +1014,7 @@ const OVERLAYS = {
   army: () => [row(h("h1", "", pname(ui.over.pk)), closeBtn()), tiles(unitsOf(ui.over.pk).map(u => tile(u, { done: !alive(u), pick: () => { ui.over = { kind: "unit", id: u.id }; } })))],
   menu: () => [row(h("h1", "", "Menu"), closeBtn()),
     M().started ? row(btn(ui.over.sure ? "Toca outra vez para apagar este jogo" : "Novo jogo", ui.over.sure ? "primary" : "", () => { if (!ui.over.sure) { ui.over.sure = true; return; } const old = M(); startNewGame(); state.game.mesa = Object.assign(freshMesa(), { warlord: old.warlord, level: old.level }); ui.over = null; })) : null,
+    row(btn(ui.over.sureAll ? "Toca outra vez: tira todas as unidades dos dois" : "Limpar tudo", ui.over.sureAll ? "primary" : "", () => { if (ui.over.sureAll) clearAll(); else ui.over.sureAll = true; })),
     M().started && !state.game.ended ? row(btn("Terminar o jogo agora", "", () => { state.game.ended = true; ui.over = null; })) : null,
     M().started ? levelPicker() : null,
     row(btn("Abrir a app antiga", "quiet", () => { window.location.href = "index.html"; })),
@@ -1023,7 +1032,7 @@ const OVERLAYS = {
     }
     const list = allDatasheets(library).filter(d => d.faction === fac && !((d.support_for || []).length && !(d.leader_for || []).length));
     return [head, locked ? null : h("div", "row", null, FACTIONS.map(f => btn(f.label, fac === f.label ? "on" : "", () => { o.fac = f.label; }))),
-      tiles(list.map(d => { const left = remainingCount(d), no = left < squadSizing(d).fixedTotal + 1; const b = h("button", "tile", null, [photo(d.name), h("div", "n", short(d.name)), h("div", "m", no ? "já estão todos" : d.points + " pts" + (isFinite(left) ? ", " + left + " livres" : ""))]); b.disabled = no; b.onclick = () => { ui.over = { kind: "add", pk, fac, ds: d.name }; render(); }; return b; }))];
+      tiles(list.map(d => { const left = remainingCount(d), z = squadSizing(d), no = left < z.fixedTotal + (z.adjustable ? 1 : 0); const b = h("button", "tile", null, [photo(d.name), h("div", "n", short(d.name)), h("div", "m", no ? "já estão todos" : d.points + " pts" + (isFinite(left) ? ", " + left + " livres" : ""))]); b.disabled = no; b.onclick = () => { ui.over = { kind: "add", pk, fac, ds: d.name }; render(); }; return b; }))];
   },
 };
 
@@ -1042,7 +1051,7 @@ function setupView() {
       }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })]);
   };
   const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
-  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo")]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
+  return h("main", "stage", null, [h("div", "head", null, [h("h1", "", "Preparar o jogo"), ["playerA", "playerB"].some(pk => unitsOf(pk).length) ? btn("Limpar tudo", "small quiet", () => { ui.over = { kind: "menu", sureAll: true }; }) : null]), levelPicker(), h("div", "setup", null, [col("playerA"), col("playerB")]),
     ready ? h("div", "remind", null, [h("b", "", "Antes de começar"), h("ul", "", null, ["Marquem os objetivos: um em casa de cada jogador e os outros no meio. Cada objetivo é uma zona de terreno inteira.", M().level > 3 ? "Escolham o detachment e os enhancements." : null, "Marquem o Warlord de cada um. O Captain, o Warboss e o Neurotyrant dão +1 CP por ronda.", "Os líderes juntam-se às unidades agora, não durante o jogo."].concat(remindersFor("setup")).filter(Boolean).map(t => h("li", "", t)))]) : null]);
 }
 function startGame(first) {

@@ -230,4 +230,20 @@ test("Níveis: cada um mostra só os stratagems que já se aprendem", () => {
   mesa(win).level = 1; assert(!win.eval("canStrat('playerA','Explosives',0)"));
 });
 
+test("Adicionar: com a app vazia nada aparece como esgotado, nem as unidades de um só modelo", () => {
+  const win = loadApp({ page: "mesa.html" });
+  win.eval("FACTIONS").forEach(f => { win.eval("ui.over={kind:'add',pk:'playerA',fac:" + JSON.stringify(f.label) + "}"); win.render(); assert(!/já estão todos/.test(text(win)), f.label); });
+  win.eval("ui.over={kind:'add',pk:'playerA',fac:'Orks'}"); win.render(); click(win, /Warboss/); click(win, /^Adicionar$/);
+  assertEqual(win.__state.setup.playerA.units.length, 1);
+  const b = [...win.document.querySelectorAll(".over .tile")].find(x => /Warboss/.test(x.textContent)); assert(b.disabled && /já estão todos/.test(b.textContent), "só há um Warboss");
+});
+
+test("Limpar tudo: pede confirmação, tira as unidades dos dois, guarda os nomes e dá para desfazer", () => {
+  const { win } = game(squads); const st = win.__state;
+  click(win, /^Menu$/); click(win, /^Limpar tudo$/); assertEqual(st.setup.playerA.units.length, 1, "ainda só avisou");
+  click(win, /^Toca outra vez/);
+  assertEqual(st.setup.playerA.units.length + st.setup.playerB.units.length, 0); assertEqual(st.setup.playerA.name, "Ana"); assert(!mesa(win).started);
+  click(win, /^Desfazer$/); assertEqual(st.setup.playerA.units.length + st.setup.playerB.units.length, 2); assert(mesa(win).started);
+});
+
 run();
