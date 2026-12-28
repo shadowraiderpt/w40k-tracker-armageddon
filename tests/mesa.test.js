@@ -243,6 +243,19 @@ test("Secundárias: há cartas que chegam para as 5 rondas, e o texto do nível 
   });
 });
 
+test("HEAVY: a pergunta é pela positiva; moveu-se mais de 3 polegadas acerta com 3+, não se moveu acerta com 2+", () => {
+  [["Sim", "3+"], ["Não", "2+"]].forEach(([ans, need]) => {
+    const { win, ids } = game(squads);
+    const a = u(win, ids.sm), idx = win.weaponsForPhase(a, "shooting").findIndex(w => w.name === "Bolt rifle - focused");
+    Object.assign(win.__state.cycle, { attackerId: ids.sm, weaponIdx: idx, targetId: ids.boyz, step: 1, modelsAttacking: 10, attacksRolled: 10, heavyStationary: null });
+    const no = [...win.renderAttackCycle("shooting").querySelectorAll("select")][0]; no.value = [...no.options].find(o => o.textContent === "Não").value; no.onchange({ target: no }); // Bolter Discipline
+    let w = win.renderAttackCycle("shooting"); assert(/moveu-se mais de 3" neste turno\?/.test(w.textContent), w.textContent.slice(0, 300));
+    const sel = [...w.querySelectorAll("select")].find(x => /sem bónus/.test(x.textContent));
+    sel.value = [...sel.options].find(o => o.textContent.startsWith(ans)).value; sel.onchange({ target: sel });
+    w = win.renderAttackCycle("shooting"); assert(w.textContent.includes(need), ans + ": " + w.textContent.slice(0, 300));
+  });
+});
+
 test("Níveis: cada um mostra só os stratagems que já se aprendem", () => {
   const { win } = game(squads);
   const n = () => { win.eval("ui.over={kind:'strat'}"); win.render(); const k = win.document.querySelectorAll(".strat").length, d = /Detachment, Ana/.test(text(win)); win.eval("ui.over=null"); win.render(); return k + (d ? "d" : ""); };

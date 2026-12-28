@@ -3546,14 +3546,14 @@ function renderAttackCycle(phaseKey) {
     if (isHeavy && c.heavyStationary === null) {
       const card = el("div", { class: "card" });
       card.appendChild(renderRollerBadge("attacker", attackerRollerName, "Condição de HEAVY — confirma antes de rolar os hits."));
-      card.appendChild(el("div", { class: "step-hint", text: "⚠️ " + weapon.name + " tem HEAVY: +1 ao acertar se a unidade não se moveu mais de 3\" este turno.", style: "color:var(--gold);font-weight:600;font-size:13px;" }));
-      card.appendChild(el("h3", { text: "Esta unidade não se moveu mais de 3\" este turno?" }));
+      card.appendChild(el("div", { class: "step-hint", text: "⚠️ " + weapon.name + " tem HEAVY: +1 para acertar se a unidade andou 3\" ou menos neste turno.", style: "color:var(--gold);font-weight:600;font-size:13px;" }));
+      card.appendChild(el("h3", { text: "Esta unidade moveu-se mais de 3\" neste turno?" }));
       const sel = el("select");
-      [["", "— escolher —"], ["yes", "Sim"], ["no", "Não"]].forEach(([v, t]) => {
+      [["", "— escolher —"], ["yes", "Sim: sem bónus"], ["no", "Não: +1 para acertar"]].forEach(([v, t]) => {
         const o = el("option", { value: v, text: t });
         sel.appendChild(o);
       });
-      sel.onchange = e => { c.heavyStationary = e.target.value === "" ? null : e.target.value === "yes"; render(); };
+      sel.onchange = e => { c.heavyStationary = e.target.value === "" ? null : e.target.value === "no"; render(); };
       card.appendChild(sel);
       wrap.appendChild(card);
       return wrap;
