@@ -247,7 +247,7 @@ test("Níveis: cada um mostra só os stratagems que já se aprendem", () => {
   const { win } = game(squads);
   const n = () => { win.eval("ui.over={kind:'strat'}"); win.render(); const k = win.document.querySelectorAll(".strat").length, d = /Detachment, Ana/.test(text(win)); win.eval("ui.over=null"); win.render(); return k + (d ? "d" : ""); };
   const seen = [1, 2, 3, 4].map(l => { mesa(win).level = l; return n(); });
-  assertEqual(seen.join(), "3,6,10,10d");
+  assertEqual(seen.join(), "6,6,10,10d");
   mesa(win).level = 1; assert(!win.eval("canStrat('playerA','Explosives',0)"));
 });
 

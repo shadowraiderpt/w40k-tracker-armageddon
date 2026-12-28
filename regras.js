@@ -82,12 +82,12 @@ const ESTRATAGEMAS = [
 
 // Níveis de aprendizagem: cada um junta stratagems e secundárias ao anterior.
 const NIVEIS = [
-  { n: 1, text: "Take and Hold e 1 carta secundária por turno. Cada um joga com as 5 mais simples, uma para cada ronda: No Prisoners, Overwhelming Force, Secure No Man's Land, Behind Enemy Lines e Assassination. 3 stratagems." },
-  { n: 2, text: "2 cartas por turno, de 10. Juntem Centre Ground, Engage on All Fronts, Defend Stronghold, Forward Position e Bring It Down. Mais 3 stratagems." },
+  { n: 1, text: "Take and Hold e 1 carta secundária por turno. Cada um joga com as 5 mais simples, uma para cada ronda: No Prisoners, Overwhelming Force, Secure No Man's Land, Behind Enemy Lines e Assassination. 6 stratagems." },
+  { n: 2, text: "2 cartas por turno, de 10. Juntem Centre Ground, Engage on All Fronts, Defend Stronghold, Forward Position e Bring It Down. Os mesmos 6 stratagems." },
   { n: 3, text: "2 cartas por turno, do baralho inteiro. Todos os stratagems base." },
   { n: 4, text: "Igual ao 3, mais os stratagems do detachment." },
 ];
-const NIVEL_STRAT = { "Command Re-roll": 1, "Fire Overwatch": 1, "Counteroffensive": 1, "Insane Bravery": 2, "Smokescreen": 2, "Heroic Intervention": 2 }; // os outros: 3
+const NIVEL_STRAT = { "Command Re-roll": 1, "Fire Overwatch": 1, "Counteroffensive": 1, "Insane Bravery": 1, "Smokescreen": 1, "Heroic Intervention": 1 }; // os outros: 3
 
 // Missão primária: Battlefield Dominance (Take and Hold contra Take and Hold), Mission Deck 2026-27.
 // Máximos: 15 por ronda e 45 por jogo, tanto na primária como nas secundárias.
