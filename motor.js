@@ -140,7 +140,7 @@ const RAW_UNITS = {
     {"name":"Redemptor Dreadnought","points":180,"source":"Wahapedia 11ª (codex SM out. 2026) + registo oficial v1.7","verifiedAt":"2026-12-30","pointsSource":"MFM v1.7, consultado 2026-12-30","pointsTiers":[{"upTo":2,"bySize":{"1":180}},{"from":3,"bySize":{"1":200}}],"keywords":["VEHICLE","DREADNOUGHT","WALKER"],"stats":{"M":"8\"","T":10,"SV":"2+","W":12,"LD":"6+","OC":4},
       "abilities":["Core: Damaged 4 (com 4 wounds ou menos, -1 a acertar), Deadly Demise D3",
         "Duty Eternal: os ataques contra esta unidade com Strength maior que a Toughness dela têm -1 a ferir",
-        "Macro plasma incinerator: esta arma custa mais 10 pontos (a app não os soma)"],
+        "Macro plasma incinerator: esta arma custa mais 10 pontos"],
       "damaged":{"maxWounds":4,"hitPenalty":1},
       "deadlyDemise":"D3",
       "woundPenaltyIfStronger":"Duty Eternal",
@@ -160,7 +160,7 @@ const RAW_UNITS = {
       "abilities":["Core: Infiltrators, Stealth",
         "Chameleoline Cloaks: a distância a que esta unidade é vista quando está hidden é 3\" menor (12\" em vez de 15\")",
         "Special-issue Optics and Ammunition: na tua Shooting phase, ao ser escolhida para disparar, escolhe uma: as armas de tiro têm [IGNORES COVER]; ou uma unidade inimiga a 24\" passa a ver-se 6\" mais longe até esta acabar de disparar",
-        "Las fusil: cada um custa mais 5 pontos (a app não os soma)"],
+        "Las fusil: cada um custa mais 5 pontos"],
       "stealth":true,
       "optics":"Special-issue Optics",
       "ranged_weapons":[

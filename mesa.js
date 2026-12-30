@@ -403,8 +403,50 @@ function queueView() {
 // ---------------------------------------------------------------------------
 // M().uses guarda quantos modelos já usaram cada arma: a mesma arma pode ser
 // dividida por alvos, e em combate cada modelo só luta com uma arma.
+// Armas montadas: u.gear[ficha][escolha]. Fica também guardado neste aparelho, pela ordem da unidade no exército.
+const GEAR_KEY = LOCAL_STORAGE_KEY + "_armas";
+const gearMem = () => { try { return JSON.parse(localStorage.getItem(GEAR_KEY) || "{}") || {}; } catch (e) { return {}; } };
+const gearSheets = u => u.datasheetNames.filter(n => EQUIPAMENTO[n]);
+const gearModels = (u, n) => u.groups.filter(g => g.datasheetName === n).reduce((s, g) => s + g.initialCount, 0);
+const gearSlot = (u, n, i) => {
+  const s = EQUIPAMENTO[n][i], v = (((real(u.id) || u).gear || {})[n] || {})[i];
+  return s.one ? (s.one[v] ? v : 0) : s.any ? (Array.isArray(v) ? v : s.base || []) : Math.min(Number(v) || 0, gearModels(u, n) - (gearHas(u, n, s.also) ? 1 : 0));
+};
+function gearHas(u, n, weapon) { return EQUIPAMENTO[n].some((s, i) => s.any && s.any.some(([l, ws]) => ws.includes(weapon) && gearSlot(u, n, i).includes(l))); }
+function setGear(u, n, i, v) {
+  const r = real(u.id), pk = ownerOf(r); r.gear = r.gear || {}; (r.gear[n] = r.gear[n] || {})[i] = v;
+  const mem = gearMem(); mem[n + "#" + unitsOf(pk).filter(x => x.datasheetNames.includes(n)).indexOf(r)] = r.gear[n];
+  try { localStorage.setItem(GEAR_KEY, JSON.stringify(mem)); } catch (e) { /* sem armazenamento: vale só para este jogo */ }
+  if (String(state.cycle.attackerId) === String(u.id) && !state.cycle.step) state.cycle.weaponIdx = "";
+}
+// Quantos modelos têm a arma montada (null = a ficha não o limita).
+function gearCap(u, w) {
+  const n = w.sourceDatasheet, slots = EQUIPAMENTO[n]; if (!slots) return null;
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i], v = gearSlot(u, n, i);
+    if (s.n && w.name === s.n) return v;
+    if (s.n && w.name === s.swap) return gearModels(u, n) - v - (gearHas(u, n, s.also) ? 1 : 0);
+    const opts = s.one || s.any || [];
+    if (opts.some(o => o[1].includes(w.name))) return opts.some((o, k) => (s.one ? k === v : v.includes(o[0])) && o[1].includes(w.name)) ? null : 0;
+  }
+  return null;
+}
+const gearPoints = u => gearSheets(u).reduce((t, n) => t + EQUIPAMENTO[n].reduce((x, s, i) => { const v = gearSlot(u, n, i); return x + (s.one ? s.one[v][2] || 0 : s.n ? v * s.pts : 0); }, 0), 0);
+const gearText = u => { const l = [].concat(...gearSheets(u).map(n => [].concat(...EQUIPAMENTO[n].map((s, i) => { const v = gearSlot(u, n, i); return s.one ? (v ? [s.one[v][0]] : []) : s.any ? (s.base && v.join() === s.base.join() ? [] : v) : v ? [v + " " + s.n] : []; })))); return l.length ? "as de base, com " + l.join(", ") : "só as de base"; };
+const mounted = (u, l) => l.filter(w => gearCap(u, w) !== 0);
+const _ranged = rangedWeaponsFor, _melee = meleeWeaponsFor, _unitPoints = unitPointsFor, _addUnit = addUnitToPlayer;
+rangedWeaponsFor = u => mounted(u, _ranged(u));
+meleeWeaponsFor = u => mounted(u, _melee(u));
+unitPointsFor = (p, u) => { const r = _unitPoints(p, u); return Object.assign({}, r, { points: r.points + gearPoints(u) }); };
+addUnitToPlayer = (pk, ds, o) => {
+  const before = unitsOf(pk).slice(), out = _addUnit(pk, ds, o), mem = gearMem();
+  unitsOf(pk).filter(u => !before.includes(u)).forEach(u => gearSheets(u).forEach(n => { const m = mem[n + "#" + unitsOf(pk).filter(x => x.datasheetNames.includes(n)).indexOf(u)]; if (m) (u.gear = u.gear || {})[n] = JSON.parse(JSON.stringify(m)); }));
+  return out;
+};
+const gearBtn = (u, back) => gearSheets(u).length ? btn("Armas montadas", "small", () => { ui.over = { kind: "gear", id: u.id, back }; }) : null;
 const usesOf = id => M().uses[phaseInstanceKey() + "-" + id] || [];
-const _maxModels = maxModelsAttacking;
+const _maxSheet = maxModelsAttacking;
+const _maxModels = (u, w) => { const c = gearCap(u, w), m = _maxSheet(u, w); return c === null ? m : Math.min(c, m); };
 function availModels(u, w, extra) {
   const uses = usesOf(u.id).concat(extra || []), wid = weaponIdentity(w), keys = attackingGroupsFor(u, w).map(g => g.key);
   const same = uses.filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0);
@@ -585,7 +627,7 @@ renderPicker = (instances, phaseKey) => {
     wrap.appendChild(h("h3", "", "Com que arma?"));
     const main = {}; if (phaseKey === "shooting") free.forEach(([w]) => { if (!w.additional && !isCloseQuarters(w) && !weaponSourceIsMV(w) && availModels(u, w)) (main[w.sourceDatasheet] = main[w.sourceDatasheet] || new Set()).add(weaponIdentity(w)); });
     if (Object.values(main).some(x => x.size > 1)) wrap.appendChild(h("p", "sec", "Cada modelo só dispara a arma que tem na mão. Usa só as que as tuas miniaturas têm, e começa pelas especiais: a app desconta-as das outras."));
-    else if (free.some(([w]) => w.wargear_note)) wrap.appendChild(h("p", "sec", "Usa só as armas que a tua miniatura tem. As outras, deixa-as ficar."));
+    else if (free.some(([w]) => w.wargear_note && !EQUIPAMENTO[w.sourceDatasheet])) wrap.appendChild(h("p", "sec", "Usa só as armas que a tua miniatura tem. As outras, deixa-as ficar."));
     const usable = free.map(([, i]) => i), shown = [], list = [];
     weapons.forEach((w, i) => {
       if (usable.includes(i)) { shown.push(w); list.push([w, wpnBtn(u, w, i, phaseKey)]); return; }
@@ -601,6 +643,7 @@ renderPicker = (instances, phaseKey) => {
     });
     const alone = list.filter(([w]) => !linked.some(([, l]) => l.some(([x]) => x === w)));
     if (alone.length) wrap.appendChild(h("div", "lkbox", null, [list.length > 1 ? h("p", "lkt", linked.length ? (alone.length > 1 ? "E também todas estas" : "E também esta") : "Pode usar todas, uma de cada vez") : null, ...alone.map(([, b]) => b)]));
+    if (gearSheets(u).length) wrap.appendChild(row(h("span", "sec", "Falta uma arma, ou há uma a mais?"), gearBtn(real(u.id))));
     wrap.appendChild(weaponWords(shown));
     return wrap;
   }
@@ -1188,6 +1231,19 @@ const OVERLAYS = {
     return [row(h("h1", "", "Stratagems"), closeBtn()), h("p", "sec", "Cada um: 1 vez por fase e por jogador. Uma unidade battle-shocked não pode ser alvo. " + (M().level < 4 ? "Nível " + M().level + ": só os que já estão a aprender." : "Os do detachment estão nas vossas folhas:")),
       M().level < 4 ? null : row(...["playerA", "playerB"].map(pk => btn("Detachment, " + pname(pk) + ": −1 CP", "small", () => { state.setup[pk].cp -= 1; M().notes.push("Stratagem do detachment: " + pname(pk) + " gastou 1 CP."); }, state.setup[pk].cp < 1))), box];
   },
+  gear: () => {
+    const u = real(ui.over.id); if (!u) return [closeBtn()];
+    const back = ui.over.back, extra = gearPoints(u);
+    return [uhead(u, btn("Pronto", "gold-b", () => { ui.over = back ? { kind: back, id: u.id } : null; })), h("h1", "", "Armas montadas"),
+      h("p", "", "Marca o que a miniatura tem. No jogo aparecem só essas, e o tablet lembra-se para a próxima." + (extra ? " Somam " + extra + " pontos." : "")),
+      ...[].concat(...gearSheets(u).map(n => EQUIPAMENTO[n].map((s, i) => {
+        const v = gearSlot(u, n, i), pts = o => o[2] ? " (+" + o[2] + " pontos)" : "", top = gearModels(u, n) - (gearHas(u, n, s.also) ? 1 : 0);
+        return panel(h("h3", "", (gearSheets(u).length > 1 ? short(n) + ": " : "") + s.t), h("p", "sec", s.one ? "Escolhe uma." : s.any ? (s.base ? "Marca as que houver." : "De base não tem. Toca se a miniatura tiver.") : "Cada uma custa mais " + s.pts + " pontos."),
+          s.one ? row(...s.one.map((o, k) => btn(o[0] + (k ? "" : " (de base)") + pts(o), k === v ? "on" : "", () => setGear(u, n, i, k))))
+            : s.any ? row(...s.any.map(o => btn((v.includes(o[0]) ? "✓ " : "") + o[0], v.includes(o[0]) ? "on" : "", () => { const nv = v.includes(o[0]) ? v.filter(x => x !== o[0]) : v.concat(o[0]); setGear(u, n, i, s.base && !nv.length ? s.base : nv); })))
+              : row(...Array.from({ length: top + 1 }, (_, k) => btn(String(k), k === v ? "on" : "", () => setGear(u, n, i, k)))));
+      })))];
+  },
   unit: () => {
     const u = real(ui.over.id); if (!u) return [closeBtn()];
     const names = u.datasheetNames, fix = (g, k, d, lo, hi) => { g[k] = Math.max(lo, Math.min(hi, g[k] + d)); };
@@ -1197,7 +1253,7 @@ const OVERLAYS = {
       ...u.groups.map(g => panel(row(h("h3", "", short(g.label)), h("span", "sec", ["M", "T", "SV", "InvSV", "W", "LD", "OC"].filter(k => g.stats[k] != null).map(k => k + " " + g.stats[k]).join("  "))),
         h("div", "adj", null, [h("span", "", "Modelos vivos"), h("div", "ctl", null, [btn("−", "", () => fix(g, "liveCount", -1, 0, g.initialCount)), h("b", "", g.liveCount + "/" + g.initialCount), btn("+", "", () => { if (g.liveCount === 0) g.woundsRemainingOnCurrent = g.stats.W; fix(g, "liveCount", 1, 0, g.initialCount); })])]),
         g.stats.W > 1 ? h("div", "adj", null, [h("span", "", "Wounds do modelo ferido"), h("div", "ctl", null, [btn("−", "", () => fix(g, "woundsRemainingOnCurrent", -1, 1, g.stats.W)), h("b", "", g.woundsRemainingOnCurrent + "/" + g.stats.W), btn("+", "", () => fix(g, "woundsRemainingOnCurrent", 1, 1, g.stats.W))])]) : null)),
-      row(btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), inside(u) ? btn("Já saiu do " + uname(inside(u)), "small", () => { delete M().inside[u.id]; }) : null, ...ridesFor(u).map(t => btn("Está dentro do " + uname(t), "small", () => board(u, t))),
+      row(gearBtn(u, "unit"), btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), inside(u) ? btn("Já saiu do " + uname(inside(u)), "small", () => { delete M().inside[u.id]; }) : null, ...ridesFor(u).map(t => btn("Está dentro do " + uname(t), "small", () => board(u, t))),
         inside(u) ? null : btn(inReserve(u) ? "Está na mesa" : "Está na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
         moveOf(u) ? btn("Apagar o movimento", "small", () => { delete M().moves[T()][u.id]; }) : null, chargeOf(u) ? btn("Apagar o charge", "small", () => { delete M().charges[T()][u.id]; }) : null),
       h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt]), weaponWords(["shooting", "fight"].flatMap(ph => weaponsForPhase(findInstance(u.id), ph)))];
@@ -1252,7 +1308,7 @@ function setupView() {
     return h("div", "stack", null, [inp, row(h("h2", "", playerTotalPoints(p) + " pontos"), h("span", "sec", p.units.length ? facOf(pk) : "")),
       ...p.units.map(u => {
         const isChar = targetHasUnitKeyword(u, "CHARACTER"), wl = String(M().warlord[pk]) === String(u.id);
-        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), h("p", "gold", sizeText(u)), inside(u) ? h("p", "", "Começa dentro do " + uname(inside(u)) + ".") : inReserve(u) ? h("p", "", "Começa na reserva.") : null, transportOf(u) ? h("p", "", riders(u).length ? "Leva " + seatsUsed(u) + " de " + transportOf(u).capacity + " lugares: " + riders(u).map(uname).join(", ") + "." : "Vazio, com " + transportOf(u).capacity + " lugares." + (targetHasUnitKeyword(u, "DEDICATED TRANSPORT") ? " Tem de começar com alguém lá dentro: vazio, é destruído." : "")) : null, row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
+        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), h("p", "gold", sizeText(u)), gearSheets(u).length ? h("p", "", "Armas: " + gearText(u) + ".") : null, inside(u) ? h("p", "", "Começa dentro do " + uname(inside(u)) + ".") : inReserve(u) ? h("p", "", "Começa na reserva.") : null, transportOf(u) ? h("p", "", riders(u).length ? "Leva " + seatsUsed(u) + " de " + transportOf(u).capacity + " lugares: " + riders(u).map(uname).join(", ") + "." : "Vazio, com " + transportOf(u).capacity + " lugares." + (targetHasUnitKeyword(u, "DEDICATED TRANSPORT") ? " Tem de começar com alguém lá dentro: vazio, é destruído." : "")) : null, row(gearBtn(u), isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
           inside(u) ? btn("Sair do " + uname(inside(u)) + " e começar na mesa", "small", () => { delete M().inside[u.id]; }) : null, ...ridesFor(u).map(t => btn("Pôr dentro do " + uname(t), "small", () => board(u, t))),
           inside(u) ? null : btn(inReserve(u) ? "Sair da reserva e começar na mesa" : "Pôr na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
           btn(ui.del === String(u.id) ? "Apagar mesmo? Toca outra vez" : "Apagar do exército", "small quiet", () => { if (ui.del !== String(u.id)) { ui.del = String(u.id); return; } ui.del = null; riders(u).concat([u]).forEach(x => { delete M().inside[x.id]; }); p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));

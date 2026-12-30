@@ -151,6 +151,7 @@ const EXERCITOS = [
 const COMO_FUNCIONA = [
   ["A ideia", "Vocês mexem as miniaturas e lançam os dados na mesa. A app diz o que fazer a seguir, faz as contas e guarda tudo."],
   ["O botão vermelho", "Em baixo à direita. Diz qual é o passo seguinte. Se faltar alguma coisa, a app avisa, mas nunca te impede de avançar."],
+  ["Armas montadas", "Ao preparar o jogo, diz uma vez o que cada miniatura tem. Vem marcado só o que é de base. No jogo aparecem só essas armas, e o tablet lembra-se para a próxima. A meio do jogo, toca na unidade para mudar."],
   ["As cores das armas", "Armas da mesma cor: é uma ou outra. As cinzentas usam-se também, se a miniatura as tiver."],
   ["O que está bloqueado", "Se uma unidade não pode disparar ou fazer charge, a app não deixa e diz porquê. Se o que está marcado é que está errado, toca em \"Está mal marcado?\" para corrigir. No nível 4 só avisa, porque o detachment pode abrir exceções."],
   ["Enganaste-te?", "Toca em Desfazer, em baixo à esquerda, as vezes que precisares."],
@@ -214,3 +215,31 @@ const PALAVRAS = [
   ["A", "ataques de cada modelo."], ["BS e WS", "o número para acertar, a disparar e em combate."], ["S", "força da arma."], ["AP", "quanto a arma piora o save do alvo."], ["D", "vidas que tira cada ferida."],
   ["Engaged", "em combate, colado a um inimigo."], ["Battle-shocked", "em pânico: não conta para objetivos."], ["Cobertura", "protegido pelo terreno: mais difícil de acertar."],
 ];
+
+// Armas montadas (30/12/2026, equipamento de base e opções confirmados na Wahapedia 11ª). Por unidade, uma lista de escolhas:
+//   one: só uma (a primeira é a de base); any: as que houver (base: as que vêm marcadas); n: quantos modelos a têm.
+// Cada opção é [texto, armas da ficha que ela traz, pontos a mais]. O que não for escolhido não aparece no jogo.
+const EQUIPAMENTO = {
+  "Land Raider Redeemer": [{ t: "O que tem a mais", any: [["Multi-melta", ["Multi-melta"]], ["Storm bolter", ["Storm bolter"]], ["Hunter-killer missile", ["Hunter-killer missile"]]] }],
+  "Redemptor Dreadnought": [
+    { t: "Arma principal, num braço", one: [["Heavy onslaught gatling cannon", ["Heavy onslaught gatling cannon"]], ["Macro plasma incinerator", ["Macro plasma incinerator - standard", "Macro plasma incinerator - supercharge"], 10]] },
+    { t: "Arma pequena, no punho", one: [["Heavy flamer", ["Heavy flamer"]], ["Onslaught gatling cannon", ["Onslaught gatling cannon"]]] },
+    { t: "Armas do corpo", one: [["Fragstorm grenade launchers", ["Fragstorm grenade launchers"]], ["Storm bolters", ["Storm bolters"]]] },
+    { t: "O que tem a mais", any: [["Icarus rocket pod", ["Icarus rocket pod"]]] }],
+  "Eliminator Squad": [
+    { t: "Sargento", any: [["Instigator bolt carbine", ["Instigator bolt carbine"]]] },
+    { t: "Quantos têm Las fusil, em vez da Bolt sniper rifle", n: "Las fusil", swap: "Bolt sniper rifle", also: "Instigator bolt carbine", pts: 5 }],
+  "Land Speeder": [{ t: "Arma da frente", one: [["Onslaught gatling cannon", ["Onslaught gatling cannon"]], ["Pyrecannon", ["Pyrecannon"]]] }],
+  "Ancient": [{ t: "Na mão", one: [["Bolt rifle", ["Bolt rifle - focused", "Bolt rifle - saturation"]], ["Power weapon", ["Power weapon"]]] }],
+  "Intercessor Squad": [
+    { t: "Sargento, no combate", one: [["Knives and fists", []], ["Chainsword", ["Chainsword"]], ["Power fist", ["Power fist"]]] },
+    { t: "O que o esquadrão tem a mais", any: [["Grenade launcher", ["Grenade launcher - frag", "Grenade launcher - krak"]]] }],
+  "Warboss": [
+    { t: "Arma de tiro", one: [["Kustom shoota", ["Kustom shoota"]], ["Kombi-rokkit", ["Kombi-rokkit - Busta Rokkit", "Kombi-rokkit - Shoota"]], ["Kombi-skorcha", ["Kombi-skorcha - Shoota", "Kombi-skorcha - Skorcha"]]] },
+    { t: "Arma de combate", one: [["Kustom choppa", ["Kustom choppa"]], ["Power klaw", ["Power klaw"]]] }],
+  "Boyz": [{ t: "O Nob", one: [["Kustom choppa e Kombi-skorcha", ["Kustom choppa", "Kombi-skorcha - Shoota", "Kombi-skorcha - Skorcha"]], ["Power klaw e Kombi-skorcha", ["Power klaw", "Kombi-skorcha - Shoota", "Kombi-skorcha - Skorcha"]], ["Big choppa, sem Kombi-skorcha", ["Big choppa"]]] }],
+  "Mek Gunz": [{ t: "Canhões que as miniaturas têm", base: ["Smasha Gun"], any: [["Smasha Gun", ["Smasha Gun"]], ["Bubblechukka", ["Bubblechukka"]], ["Kustom Mega-kannon", ["Kustom Mega-kannon"]], ["Traktor Kannon", ["Traktor Kannon"]]] }],
+  "Trukk": [
+    { t: "Arma de tiro", one: [["Dual Big Shoota", ["Dual Big Shoota"]], ["Rokkit Launcha", ["Rokkit Launcha - Blasta", "Rokkit Launcha - Busta"]]] },
+    { t: "Extra de combate", one: [["Nenhum", []], ["Grabbin' Klaw", ["Grabbin' Klaw"]], ["Buzzsaw", ["Buzzsaw"]]] }],
+};

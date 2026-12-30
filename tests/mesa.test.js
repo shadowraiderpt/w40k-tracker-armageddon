@@ -21,6 +21,8 @@ function game(setup, first) {
   click(win, first === "B" ? /Começa Rui/ : /Começa Ana/);
   return { win, ids };
 }
+// Com todas as armas opcionais à mostra, para testar as regras de cada uma.
+const gameAll = f => { const g = game(f); g.win.eval("gearCap = () => null"); g.win.render(); return g; };
 const next = win => { click(win, /^Seguinte/); if (win.document.querySelector(".dock .ask")) click(win, /Avançar na mesma/); };
 function goto(win, id) { for (let i = 0; i < 40 && mesa(win).step !== id; i++) next(win); assertEqual(mesa(win).step, id); }
 const u = (win, id) => win.findRealUnit(id);
@@ -259,7 +261,7 @@ test("Save: pergunta quantos se salvaram e o motor recebe os que falharam, no to
 });
 
 test("[CLOSE-QUARTERS]: quem disparou o bolt rifle já não dispara a pistola, e fica a cinzento com a razão", () => {
-  const { win, ids } = game(squads);
+  const { win, ids } = gameAll(squads);
   goto(win, "shoot"); tap(win, /Intercessor/);
   const x = win.findInstance(ids.sm), ws = win.weaponsForPhase(x, "shooting"), get = re => ws.find(w => re.test(w.name));
   const rifle = get(/^Bolt rifle - focused/), pistol = get(/^Bolt pistol/), gren = get(/^Grenade launcher - krak/), all = win.maxModelsAttacking(x, rifle);
@@ -317,7 +319,7 @@ test("Boyz: o Nob não tem Shoota nem Slugga; as especiais descontam-se das Shoo
 });
 
 test("Wartrakks disparam as duas armas; a Land Speeder só uma das duas do meio", () => {
-  const { win, ids } = game(w => ({ ls: add(w, "playerA", "Land Speeder"), wt: add(w, "playerB", "Wartrakks") })); goto(win, "shoot");
+  const { win, ids } = gameAll(w => ({ ls: add(w, "playerA", "Land Speeder"), wt: add(w, "playerB", "Wartrakks") })); goto(win, "shoot");
   const run = (id, a, b) => { const x = win.findInstance(id), ws = win.weaponsForPhase(x, "shooting"), g = n => ws.find(w => w.name === n); win.__state.cycle.modelsAttacking = win.maxModelsAttacking(x, g(a)); win.markWeaponUsed(id, g(a)); return win.maxModelsAttacking(x, g(b)); };
   assert(run(ids.wt, "Kustom Shoota", "Multi-busta Launcha") > 0); assertEqual(run(ids.ls, "Onslaught gatling cannon", "Pyrecannon"), 0);
 });
@@ -448,14 +450,14 @@ test("Wrath of the Machine Spirit: 12\" dá [DEVASTATING WOUNDS]; ao longe pergu
 });
 
 test("Storm bolter: a resposta do Rapid Fire (12\") já serve para o Wrath", () => {
-  const { win } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
+  const { win } = gameAll(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
   goto(win, "shoot"); tap(win, /Land Raider/); pickW(win, /Storm bolter/).click();
   win.__state.cycle.rapidFireHalfRange = true; win.render(); assert(/Wrath of the Machine Spirit: tem/.test(text(win))); assert(!/o alvo está a 12/.test(text(win)));
   win.__state.cycle.rapidFireHalfRange = false; win.render(); assert(!/Wrath of the Machine Spirit/.test(text(win)));
 });
 
 test("Hunter-killer missile: 1 vez por batalha; as outras armas do Land Raider continuam", () => {
-  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
+  const { win, ids } = gameAll(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
   goto(win, "shoot"); tap(win, /Land Raider/);
   const w = () => win.weaponsForPhase(win.findInstance(ids.lr), "shooting"), hk = () => w().find(x => /Hunter/.test(x.name)), left = x => win.maxModelsAttacking(win.findInstance(ids.lr), x);
   win.__state.cycle.modelsAttacking = 1; win.__state.cycle.targetId = String(ids.boyz); win.markWeaponUsed(ids.lr, hk());
@@ -466,7 +468,7 @@ test("Hunter-killer missile: 1 vez por batalha; as outras armas do Land Raider c
 });
 
 test("Duty Eternal: -1 a ferir só quando a Strength passa a Toughness 10", () => {
-  const { win, ids } = game(w => ({ mek: add(w, "playerA", "Land Raider Redeemer"), boss: add(w, "playerB", "Redemptor Dreadnought") }));
+  const { win, ids } = gameAll(w => ({ mek: add(w, "playerA", "Land Raider Redeemer"), boss: add(w, "playerB", "Redemptor Dreadnought") }));
   goto(win, "shoot");
   const wound = re => { const c = win.__state.cycle = win.__emptyCycle(), a = win.findInstance(ids.mek), ws = win.weaponsForPhase(a, "shooting"); c.attackerId = String(ids.mek); c.targetId = String(ids.boss); c.weaponIdx = String(ws.findIndex(x => re.test(x.name))); c.step = 2; c.hits = 1; c.modelsAttacking = 1; c.meltaHalfRange = false; c.rapidFireHalfRange = false; c.blastCleaveModels = 1; c.sustainedHits = 0; return win.renderAttackCycle("shooting").textContent; };
   const hk = wound(/Hunter/); assert(/DUTY ETERNAL/.test(hk) && /4\+/.test(hk), "S14 contra T10 fere com 3+; com -1, 4+: " + hk.slice(0, 300));
@@ -474,8 +476,8 @@ test("Duty Eternal: -1 a ferir só quando a Strength passa a Toughness 10", () =
 });
 
 test("Redemptor: uma arma de cada par, Sustained Hits não vale contra VEHICLE", () => {
-  const { win, ids } = game(w => ({ r: add(w, "playerA", "Redemptor Dreadnought"), boyz: add(w, "playerB", "Boyz"), mek: add(w, "playerB", "Big Mek Dakkarig") }));
-  goto(win, "shoot"); tap(win, /Redemptor/); assert(/Usa só as armas que a tua miniatura tem/.test(text(win)));
+  const { win, ids } = gameAll(w => ({ r: add(w, "playerA", "Redemptor Dreadnought"), boyz: add(w, "playerB", "Boyz"), mek: add(w, "playerB", "Big Mek Dakkarig") }));
+  goto(win, "shoot"); tap(win, /Redemptor/); assert(/Falta uma arma, ou há uma a mais/.test(text(win)));
   const ws = () => win.weaponsForPhase(win.findInstance(ids.r), "shooting"), left = re => win.maxModelsAttacking(win.findInstance(ids.r), ws().find(x => re.test(x.name)));
   const hits = t => { const c = win.__state.cycle = win.__emptyCycle(); c.attackerId = String(ids.r); c.targetId = String(t); c.weaponIdx = "0"; c.step = 1; c.hits = 5; c.modelsAttacking = 1; c.attacksConfirmed = true; win.renderAttackCycle("shooting"); c.step = 2; return win.renderAttackCycle("shooting").textContent; };
   assert(/6 naturais/i.test(hits(ids.boyz)), "contra infantaria pergunta os 6"); assert(!/6 naturais/i.test(hits(ids.mek)), "contra VEHICLE não");
@@ -484,7 +486,7 @@ test("Redemptor: uma arma de cada par, Sustained Hits não vale contra VEHICLE",
 });
 
 test("Eliminators: Optics ignora a cobertura na unidade toda; cada modelo dispara uma arma; têm Stealth", () => {
-  const { win, ids } = game(w => ({ e: add(w, "playerA", "Eliminator Squad"), boyz: add(w, "playerB", "Boyz") }));
+  const { win, ids } = gameAll(w => ({ e: add(w, "playerA", "Eliminator Squad"), boyz: add(w, "playerB", "Boyz") }));
   goto(win, "shoot"); tap(win, /Eliminator/);
   tap(win, /Ignorar a cobertura/); pickW(win, /Bolt sniper/).click();
   assert(!/está em cobertura\?/.test(text(win)), "já não pergunta pela cobertura"); 
@@ -633,7 +635,7 @@ test("Preparar o jogo: sair do transporte não apaga a unidade, e apagar do exé
 
 // Cores das armas ligadas (30/12/2026).
 test("Armas ligadas têm a mesma cor; no Land Raider nenhuma está ligada", () => {
-  const { win } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), rd: add(w, "playerA", "Redemptor Dreadnought"), sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), boyz: add(w, "playerB", "Boyz") }));
+  const { win } = gameAll(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), rd: add(w, "playerA", "Redemptor Dreadnought"), sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), boyz: add(w, "playerB", "Boyz") }));
   goto(win, "shoot");
   const cor = re => { const b = [...main(win).querySelectorAll(".wpn")].find(x => re.test(x.textContent)); return (b.className.match(/lk\d/) || ["cinzento"])[0]; }, pick = re => { win.__state.cycle = win.emptyCycle(); win.render(); tap(win, re); };
   pick(/^Intercessor/);
@@ -641,6 +643,39 @@ test("Armas ligadas têm a mesma cor; no Land Raider nenhuma está ligada", () =
   assert(cor(/launcher - frag/) !== cor(/rifle - focused/) && cor(/launcher - frag/) !== "cinzento"); assert(/Cada modelo usa só uma destas/.test(main(win).textContent));
   pick(/^Land Raider/); assertEqual([...main(win).querySelectorAll(".wpn[class*=lk]")].length, 0); assert(/Pode usar todas/.test(main(win).textContent));
   pick(/^Redemptor/); assertEqual(new Set([/^Heavy onslaught/, /^Heavy flamer/, /^Fragstorm/, /^Icarus/].map(cor)).size, 4); assertEqual(cor(/^Icarus/), "cinzento"); assertEqual(cor(/supercharge/), cor(/^Heavy onslaught/));
+});
+
+// Armas montadas (30/12/2026).
+const armas = (win, id, ph) => win.eval("weaponsForPhase(findInstance(" + id + "),'" + (ph || "shooting") + "').map(w => w.name).join('|')");
+const pts = (win, pk) => win.eval("playerTotalPoints(state.setup." + pk + ")");
+const monta = (win, id, ...res) => { win.eval("ui.over = { kind: 'gear', id: " + id + " }; render()"); res.forEach(re => { const b = [...win.document.querySelectorAll("button")].find(x => re.test(x.textContent)); assert(b, "sem botão " + re); b.click(); }); win.eval("ui.over = null; render()"); };
+
+test("Armas montadas: de base só o que vem na caixa; marcar mostra, soma pontos e fica guardado", () => {
+  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), rd: add(w, "playerA", "Redemptor Dreadnought"), el: add(w, "playerA", "Eliminator Squad"), boyz: add(w, "playerB", "Boyz") }));
+  assertEqual(armas(win, ids.lr), "Flamestorm cannon - esquerdo|Flamestorm cannon - direito|Twin assault cannon");
+  assertEqual(armas(win, ids.rd), "Heavy onslaught gatling cannon|Heavy flamer|Fragstorm grenade launchers"); assertEqual(armas(win, ids.el), "Bolt sniper rifle|Bolt pistol"); assertEqual(pts(win, "playerA"), 525);
+  monta(win, ids.lr, /^Multi-melta/, /^Hunter-killer/); assert(/Multi-melta\|Hunter-killer missile$/.test(armas(win, ids.lr)) && !/Storm bolter/.test(armas(win, ids.lr))); assertEqual(pts(win, "playerA"), 525);
+  monta(win, ids.rd, /^Macro plasma/, /^Icarus/); assertEqual(armas(win, ids.rd), "Macro plasma incinerator - standard|Macro plasma incinerator - supercharge|Heavy flamer|Fragstorm grenade launchers|Icarus rocket pod"); assertEqual(pts(win, "playerA"), 535);
+  monta(win, ids.el, /^Instigator/, /^2$/); assertEqual(armas(win, ids.el), "Las fusil|Instigator bolt carbine|Bolt pistol"); assertEqual(pts(win, "playerA"), 545);
+  assertEqual(win.eval("maxModelsAttacking(findInstance(" + ids.el + "), weaponsForPhase(findInstance(" + ids.el + "),'shooting')[0])"), 2);
+  win.eval("state.setup.playerA.units = []; startNewGame(); addUnitToPlayer('playerA', findDatasheet(library, 'Land Raider Redeemer'))");
+  assert(/Hunter-killer/.test(armas(win, win.__state.setup.playerA.units[0].id)), "lembra-se no jogo seguinte");
+});
+
+test("Armas montadas: Nob, Trukk, Mek Gunz, Warboss e sargento", () => {
+  const { win, ids } = game(w => ({ b: add(w, "playerA", "Boyz"), t: add(w, "playerA", "Trukk"), m: add(w, "playerA", "Mek Gunz"), wb: add(w, "playerA", "Warboss"), sm: add(w, "playerB", "Intercessor Squad", { count: 5 }) }));
+  assertEqual(armas(win, ids.b, "fight"), "Choppa|Kustom choppa"); assert(/Kombi-skorcha/.test(armas(win, ids.b)));
+  monta(win, ids.b, /^Big choppa/); assertEqual(armas(win, ids.b, "fight"), "Choppa|Big choppa"); assert(!/Kombi/.test(armas(win, ids.b)) && /Burna/.test(armas(win, ids.b)));
+  assertEqual(armas(win, ids.t) + "/" + armas(win, ids.t, "fight"), "Dual Big Shoota/Spiked Ram"); monta(win, ids.t, /^Buzzsaw/); assertEqual(armas(win, ids.t, "fight"), "Spiked Ram|Buzzsaw");
+  assertEqual(armas(win, ids.m), "Smasha Gun"); monta(win, ids.m, /^Traktor/, /Smasha Gun/); assertEqual(armas(win, ids.m), "Traktor Kannon"); monta(win, ids.m, /Traktor/); assertEqual(armas(win, ids.m), "Smasha Gun", "nunca fica sem canhão");
+  assertEqual(armas(win, ids.wb) + "/" + armas(win, ids.wb, "fight"), "Kustom shoota/Kustom choppa");
+  assertEqual(armas(win, ids.sm, "fight"), "Knives and fists"); assert(!/Grenade/.test(armas(win, ids.sm))); monta(win, ids.sm, /^Power fist/, /^Grenade launcher/); assertEqual(armas(win, ids.sm, "fight"), "Knives and fists|Power fist"); assert(/krak/.test(armas(win, ids.sm)));
+});
+
+test("Armas montadas: todos os nomes existem nas fichas", () => {
+  const { win } = game(w => ({ a: add(w, "playerA", "Boyz"), b: add(w, "playerB", "Intercessor Squad", { count: 5 }) }));
+  const bad = win.eval("[].concat(...Object.keys(EQUIPAMENTO).map(n => { const d = findDatasheet(library, n), all = d ? d.ranged_weapons.concat(d.melee_weapons).map(w => w.name) : []; return [].concat(...EQUIPAMENTO[n].map(s => s.n ? [s.n, s.swap] : [].concat(...(s.one || s.any).map(o => o[1])))).filter(x => !all.includes(x)).map(x => n + ': ' + x); })).join('; ')");
+  assertEqual(bad, "");
 });
 
 run();
