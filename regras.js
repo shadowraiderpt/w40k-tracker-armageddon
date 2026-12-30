@@ -119,25 +119,32 @@ const SECUNDARIAS = [
 // Exércitos prontos, só com as miniaturas que eles têm (BOX_LIMITS). Cada tamanho tem pontos
 // quase iguais nas três fações e um Warlord que dá +1 CP por ronda. Unidade: [nome, quantos, leader,
 // support]; a primeira leva o Warlord. Os testes confirmam os pontos: ao mudar as fichas, rever aqui.
+// Equilibrados com tools/simular.js a 30/12/2026. Mudar uma lista obriga a correr as simulações outra vez.
 const EXERCITOS = [
-  { size: "Pequeno", faction: "Space Marines", text: "Só infantaria. Os Vanguard e o Chaplain atacam, os outros disparam.", units: [
-    ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5], ["Vanguard Veteran Squad with Jump Packs", 5, "Chaplain with Jump Pack"], ["Eradicator Squad with Heavy Bolters", 3], ["Eliminator Squad", 3]] },
+  { size: "Pequeno", faction: "Space Marines", text: "O Redemptor Dreadnought vai à frente e a infantaria dispara.", units: [
+    ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5], ["Eradicator Squad with Heavy Bolters", 3], ["Eliminator Squad", 3], ["Redemptor Dreadnought", 1]] },
   { size: "Pequeno", faction: "Orks", text: "O Trukk leva o Warboss e os Boyz dele até ao combate. Os Gretchin guardam a casa.", units: [
-    ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Bigboss"], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Mek Gunz", 1]] },
-  { size: "Pequeno", faction: "Tyranids", text: "As Gargoyles voam com o líder delas e o Screamer-Killer vai à frente. Os pequenos ficam nos objetivos.", units: [
-    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Screamer-Killer", 1]] },
-  { size: "Médio", faction: "Space Marines", text: "O pequeno com o Redemptor Dreadnought.", units: [
-    ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5], ["Vanguard Veteran Squad with Jump Packs", 5, "Chaplain with Jump Pack"], ["Eradicator Squad with Heavy Bolters", 3], ["Eliminator Squad", 3], ["Redemptor Dreadnought", 1]] },
-  { size: "Médio", faction: "Orks", text: "O pequeno com o Big Mek Dakkarig, e o Weirdboy no lugar do Bigboss.", units: [
-    ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Weirdboy"], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Mek Gunz", 1], ["Big Mek Dakkarig", 1]] },
-  { size: "Médio", faction: "Tyranids", text: "O pequeno com o Exocrine e os Barbgaunts, que disparam de longe.", units: [
-    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Screamer-Killer", 1], ["Exocrine", 1], ["Barbgaunts", 5]] },
-  { size: "Grande", faction: "Space Marines", text: "O médio com o Land Raider Redeemer, e o Ancient no lugar do Chaplain. Os dois esquadrões de Intercessors cabem no Land Raider.", units: [
-    ["Intercessor Squad", 5, "Captain with Relic Shield", "Ancient"], ["Intercessor Squad", 5], ["Vanguard Veteran Squad with Jump Packs", 5], ["Eradicator Squad with Heavy Bolters", 3], ["Eliminator Squad", 3], ["Redemptor Dreadnought", 1], ["Land Raider Redeemer", 1]] },
-  { size: "Grande", faction: "Orks", text: "O médio com o Nazdreg e o segundo Mek Gun.", units: [
-    ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Weirdboy"], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Mek Gunz", 1], ["Mek Gunz", 1], ["Big Mek Dakkarig", 1], ["Nazdreg", 1]] },
-  { size: "Grande", faction: "Tyranids", text: "O médio com o Haruspex e o Neurolictor infiltrado.", units: [
-    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Screamer-Killer", 1], ["Exocrine", 1], ["Barbgaunts", 5], ["Haruspex", 1], ["Neurolictor", 1]] },
+    ["Boyz", 10, "Warboss", "Bannernob"], ["Boyz", 10, null, "Weirdboy"], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Mek Gunz", 1]] },
+  { size: "Pequeno", faction: "Tyranids", text: "As Gargoyles voam com o líder delas e dois monstros vão à frente. Os Neurogaunts guardam a casa.", units: [
+    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Von Ryan's Leapers", 3], ["Haruspex", 1], ["Psychophage", 1]] },
+  { size: "Médio", kind: "muitas unidades", faction: "Space Marines", text: "Sem o Land Raider. Dois esquadrões com líder, o Land Speeder e o Redemptor Dreadnought.", units: [
+    ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5, "Librarian"], ["Eradicator Squad with Heavy Bolters", 3], ["Eliminator Squad", 3], ["Land Speeder", 1], ["Redemptor Dreadnought", 1]] },
+  { size: "Médio", kind: "peça cara", faction: "Space Marines", text: "O Land Raider Redeemer (260 pontos) leva lá dentro os dois esquadrões de Intercessors.", units: [
+    ["Intercessor Squad", 5, "Captain with Relic Shield", "Ancient"], ["Intercessor Squad", 5], ["Eliminator Squad", 3], ["Redemptor Dreadnought", 1], ["Land Raider Redeemer", 1]] },
+  { size: "Médio", kind: "muitas unidades", faction: "Orks", text: "Nove unidades baratas: Boyz, Gretchin, Wartrakks, Mek Gunz e o Trukk.", units: [
+    ["Boyz", 10, "Warboss", "Weirdboy"], ["Boyz", 10, null, "Bannernob"], ["Gretchin", 10], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Wartrakks", 1], ["Mek Gunz", 1], ["Mek Gunz", 1]] },
+  { size: "Médio", kind: "peça cara", faction: "Orks", text: "O Nazdreg (175 pontos) manda, com o Big Mek Dakkarig (165) a disparar.", units: [
+    ["Nazdreg", 1], ["Boyz", 10, null, "Bigboss"], ["Boyz", 10, null, "Painboy"], ["Gretchin", 10], ["Trukk", 1], ["Mek Gunz", 1], ["Big Mek Dakkarig", 1]] },
+  { size: "Médio", kind: "muitas unidades", faction: "Tyranids", text: "Nove unidades para encher a mesa e os objetivos, com dois monstros dos mais baratos.", units: [
+    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Barbgaunts", 5], ["Ripper Swarms", 2], ["Psychophage", 1], ["Screamer-Killer", 1]] },
+  { size: "Médio", kind: "peça cara", faction: "Tyranids", text: "O Exocrine (145 pontos) dispara de longe, o Haruspex (125) vai à frente e o Neurolictor infiltra-se.", units: [
+    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Neurolictor", 1], ["Exocrine", 1], ["Haruspex", 1]] },
+  { size: "Grande", faction: "Space Marines", text: "O Land Raider leva os Intercessors, e o Chaplain voa com os Vanguard.", units: [
+    ["Intercessor Squad", 5, "Captain with Relic Shield"], ["Intercessor Squad", 5], ["Vanguard Veteran Squad with Jump Packs", 5, "Chaplain with Jump Pack"], ["Eradicator Squad with Heavy Bolters", 3], ["Redemptor Dreadnought", 1], ["Land Raider Redeemer", 1]] },
+  { size: "Grande", faction: "Orks", text: "O Warboss no Trukk, com o Nazdreg, o Big Mek Dakkarig e os dois Wartrakks.", units: [
+    ["Boyz", 10, "Warboss", "Painboy"], ["Boyz", 10, null, "Bannernob"], ["Gretchin", 10], ["Gretchin", 10], ["Trukk", 1], ["Wartrakks", 1], ["Wartrakks", 1], ["Big Mek Dakkarig", 1], ["Nazdreg", 1]] },
+  { size: "Grande", faction: "Tyranids", text: "Três monstros, o Neurolictor infiltrado e muitos bichos pequenos para os objetivos.", units: [
+    ["Neurogaunts", 11, "Neurotyrant"], ["Gargoyles", 10, "Winged Tyranid Prime"], ["Termagants", 10], ["Termagants", 10], ["Von Ryan's Leapers", 3], ["Barbgaunts", 5], ["Neurolictor", 1], ["Screamer-Killer", 1], ["Exocrine", 1], ["Haruspex", 1]] },
 ];
 
 // Ajuda do botão "?": o que é o passo e o que se toca na app. Um texto por passo de STEPS.

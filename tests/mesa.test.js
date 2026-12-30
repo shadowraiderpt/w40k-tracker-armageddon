@@ -326,10 +326,10 @@ test("Preparar o jogo: cada unidade diz quantas miniaturas tem, com o líder à 
   const win = loadApp({ page: "mesa.html" });
   const a = win.eval("EXERCITOS").find(x => x.size === "Pequeno" && x.faction === "Tyranids");
   win.loadArmy(a, "playerA"); win.render(); const t = text(win);
-  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "11 miniaturas: 10 Gargoyles e 1 Winged Tyranid Prime", "10 miniaturas", "3 miniaturas"].forEach(x => assert(t.includes(x), x));
-  assert(/(^|\D)1 miniatura(?!s)/.test(t), "Screamer-Killer");
+  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "11 miniaturas: 10 Gargoyles e 1 Winged Tyranid Prime", "3 miniaturas"].forEach(x => assert(t.includes(x), x));
+  assert(/(^|\D)1 miniatura(?!s)/.test(t), "Haruspex");
   win.loadArmy(win.eval("EXERCITOS").find(x => x.size === "Pequeno" && x.faction === "Orks"), "playerA"); win.render();
-  assert(text(win).includes("12 miniaturas: 9 Boyz, 1 Boss Nob, 1 Warboss e 1 Painboy"), "o Nob conta à parte");
+  assert(text(win).includes("12 miniaturas: 9 Boyz, 1 Boss Nob, 1 Warboss e 1 Bannernob"), "o Nob conta à parte");
 });
 
 test("Palavras das armas: todas as que existem nas fichas têm explicação", () => {
@@ -385,10 +385,10 @@ test("Exércitos prontos: cabem nas miniaturas que há, têm Warlord com CP e po
     const p = win.__state.setup.playerA, models = p.units.reduce((s, x) => s + win.totalInitial(x), 0);
     assertEqual(p.units.length, a.units.length); assertEqual(models, a.units.reduce((s, x) => s + x[1] + (x[2] ? 1 : 0) + (x[3] ? 1 : 0), 0), a.faction + " " + a.size);
     Object.keys(win.eval("BOX_LIMITS")).forEach(n => assert(win.remainingCount(win.findDatasheet(win.__library, n)) >= 0, n));
-    assert(win.findDatasheet(win.__library, a.units[0][2]).warlordCp, "Warlord com CP"); assertEqual(mesa(win).warlord.playerA, String(p.units[0].id));
+    assert(win.findDatasheet(win.__library, a.units[0][2] || a.units[0][0]).warlordCp, "Warlord com CP"); assertEqual(mesa(win).warlord.playerA, String(p.units[0].id));
     assertEqual(win.playerTotalPoints(p), win.eval("armyPoints(EXERCITOS[" + i + "])")); (pts[a.size] = pts[a.size] || []).push(win.playerTotalPoints(p));
   });
-  assertEqual(JSON.stringify(pts), JSON.stringify({ "Pequeno": [610, 605, 595], "Médio": [790, 780, 790], "Grande": [1015, 1010, 995] }));
+  assertEqual(JSON.stringify(pts), JSON.stringify({ "Pequeno": [615, 595, 595], "Médio": [805, 815, 765, 775, 795, 765], "Grande": [965, 980, 995] }));
 });
 
 test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e não deixa repetir as mesmas miniaturas", () => {
@@ -396,7 +396,7 @@ test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e nã
   const open = i => { [...win.document.querySelectorAll("button")].filter(b => b.textContent === "Exército pronto")[i].click(); };
   const choose = () => [...win.document.querySelectorAll(".over button")].filter(b => b.textContent === "Escolher");
   open(0); choose()[0].click(); assertEqual(win.__state.setup.playerA.units.length, 5); assert(win.__state.setup.playerA.units.every(x => x.faction === "Space Marines"));
-  open(1); assertEqual(choose().map(b => +b.disabled).join(""), "100100100"); choose()[1].click();
+  open(1); assertEqual(choose().map(b => +b.disabled).join(""), "100110000100"); choose()[1].click();
   assertEqual(win.__state.setup.playerB.units.length, 6); click(win, /^Começa/); assert(mesa(win).started);
 });
 
@@ -581,13 +581,18 @@ test("Trukk: Firing Deck deixa disparar de dentro, e sair depois de ele mover ti
   assertEqual(nc(win, ids.boyz), "Saiu do transporte");
 });
 
-test("Exércitos prontos dos Orks: o Trukk não começa vazio, leva os Boyz do Warboss", () => {
-  const win = loadApp({ page: "mesa.html" });
-  ["Pequeno", "Médio", "Grande"].forEach(z => {
-    win.eval("loadArmy(EXERCITOS.find(a => a.size === '" + z + "' && a.faction === 'Orks'),'playerA')"); win.render();
-    const us = win.__state.setup.playerA.units, tr = us.find(x => x.datasheetNames[0] === "Trukk");
-    assertEqual(JSON.stringify(mesa(win).inside), JSON.stringify({ [us[0].id]: String(tr.id) }), z); assert(/Leva 12 de 12 lugares/.test(text(win)));
+test("Exércitos prontos: os transportes começam com gente dentro e nunca acima dos lugares", () => {
+  const got = [];
+  loadApp({ page: "mesa.html" }).eval("EXERCITOS").forEach((a, i) => {
+    const win = loadApp({ page: "mesa.html" }); win.eval("loadArmy(EXERCITOS[" + i + "],'playerA')"); win.render();
+    win.__state.setup.playerA.units.filter(x => win.eval("transportOf")(x)).forEach(t => got.push(t.datasheetNames[0] + " " + win.eval("riders")(t).length + "/" + win.eval("seatsUsed")(t)));
   });
+  assertEqual(got.join(", "), "Trukk 1/12, Land Raider Redeemer 2/12, Trukk 1/12, Trukk 1/11, Land Raider Redeemer 2/11, Trukk 1/12");
+});
+
+test("Exércitos médios: dois por fação, um com muitas unidades e outro com a peça cara", () => {
+  const m = loadApp({ page: "mesa.html" }).eval("EXERCITOS").filter(a => a.size === "Médio");
+  ["Space Marines", "Orks", "Tyranids"].forEach(f => { const [a, b] = ["muitas unidades", "peça cara"].map(k => m.find(x => x.faction === f && x.kind === k)); assert(a && b, f); assert(a.units.length > b.units.length, f); });
 });
 
 run();
