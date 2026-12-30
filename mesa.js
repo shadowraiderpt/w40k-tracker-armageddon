@@ -532,6 +532,13 @@ function wpnLine(w, phaseKey) {
   [["A", w.A], [phaseKey === "fight" ? "WS" : "BS", toHitValue(w, phaseKey) || "auto"], ["S", w.S], ["AP", w.AP], ["D", w.D]].forEach(([k, v]) => { s.appendChild(h("i", "", k + " ")); s.appendChild(document.createTextNode(v)); });
   return s;
 }
+// Armas ligadas: as da mesma chave são "uma ou outra". Os modos da mesma arma, as opções que se trocam
+// e, fora de MONSTER/VEHICLE, todas as armas de tiro (ou de combate) entre as quais cada modelo escolhe.
+function linkKey(w) {
+  const melee = w.range === "Melee";
+  if (melee ? hasKeyword(w, "EXTRA ATTACKS") : w.additional || weaponSourceIsMV(w)) return weaponIdentity(w);
+  return w.sourceDatasheet + (melee ? "|combate" : w.nob ? "|nob" : "|tiro");
+}
 function wpnBtn(u, w, i, phaseKey) {
   const c = state.cycle, on = String(c.weaponIdx) === String(i);
   const warn = phaseKey === "shooting" && advBad(u, w) ? "Avançou: esta arma não tem [ASSAULT]. " : "";
@@ -579,12 +586,21 @@ renderPicker = (instances, phaseKey) => {
     const main = {}; if (phaseKey === "shooting") free.forEach(([w]) => { if (!w.additional && !isCloseQuarters(w) && !weaponSourceIsMV(w) && availModels(u, w)) (main[w.sourceDatasheet] = main[w.sourceDatasheet] || new Set()).add(weaponIdentity(w)); });
     if (Object.values(main).some(x => x.size > 1)) wrap.appendChild(h("p", "sec", "Cada modelo só dispara a arma que tem na mão. Usa só as que as tuas miniaturas têm, e começa pelas especiais: a app desconta-as das outras."));
     else if (free.some(([w]) => w.wargear_note)) wrap.appendChild(h("p", "sec", "Usa só as armas que a tua miniatura tem. As outras, deixa-as ficar."));
-    const usable = free.map(([, i]) => i), shown = [];
+    const usable = free.map(([, i]) => i), shown = [], list = [];
     weapons.forEach((w, i) => {
-      if (usable.includes(i)) { shown.push(w); wrap.appendChild(wpnBtn(u, w, i, phaseKey)); return; }
+      if (usable.includes(i)) { shown.push(w); list.push([w, wpnBtn(u, w, i, phaseKey)]); return; }
       const why = phaseKey !== "shooting" ? null : strict() && advBad(u, w) && availModels(u, w) > 0 ? "Avançou: esta arma não tem [ASSAULT]." : whyBusy(u, w); if (!why) return;
-      const b = wpnBtn(u, w, i, phaseKey); b.disabled = true; b.querySelector(".kw").textContent = why; wrap.appendChild(b);
+      const b = wpnBtn(u, w, i, phaseKey); b.disabled = true; b.querySelector(".kw").textContent = why; list.push([w, b]);
     });
+    const keys = [...new Set(weapons.map(linkKey))].filter(k => weapons.filter(w => linkKey(w) === k).length > 1);
+    const linked = keys.map(k => [keys.indexOf(k), list.filter(([w]) => linkKey(w) === k)]).filter(([, l]) => l.length > 1);
+    linked.forEach(([n, l]) => {
+      l.forEach(([, b]) => b.classList.add("lk" + n % 5));
+      const many = Math.max(...l.map(([w]) => _maxModels(u, w))) > 1;
+      wrap.appendChild(h("div", "lkbox", null, [h("p", "lkt", many ? "Cada modelo usa só uma destas" : "Usa só uma destas"), ...l.map(([, b]) => b)]));
+    });
+    const alone = list.filter(([w]) => !linked.some(([, l]) => l.some(([x]) => x === w)));
+    if (alone.length) wrap.appendChild(h("div", "lkbox", null, [list.length > 1 ? h("p", "lkt", linked.length ? (alone.length > 1 ? "E também todas estas" : "E também esta") : "Pode usar todas, uma de cada vez") : null, ...alone.map(([, b]) => b)]));
     wrap.appendChild(weaponWords(shown));
     return wrap;
   }

@@ -631,4 +631,16 @@ test("Preparar o jogo: sair do transporte não apaga a unidade, e apagar do exé
   all(/^Apagar do exército$/)[1].click(); assertEqual(n(), 2, "um toque não apaga"); all(/^Apagar mesmo/)[0].click(); assertEqual(n(), 1);
 });
 
+// Cores das armas ligadas (30/12/2026).
+test("Armas ligadas têm a mesma cor; no Land Raider nenhuma está ligada", () => {
+  const { win } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), rd: add(w, "playerA", "Redemptor Dreadnought"), sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), boyz: add(w, "playerB", "Boyz") }));
+  goto(win, "shoot");
+  const cor = re => { const b = [...main(win).querySelectorAll(".wpn")].find(x => re.test(x.textContent)); return (b.className.match(/lk\d/) || ["cinzento"])[0]; }, pick = re => { win.__state.cycle = win.emptyCycle(); win.render(); tap(win, re); };
+  pick(/^Intercessor/);
+  assertEqual(cor(/rifle - focused/), cor(/rifle - saturation/)); assertEqual(cor(/Bolt pistol/), cor(/rifle - focused/)); assertEqual(cor(/launcher - frag/), cor(/launcher - krak/));
+  assert(cor(/launcher - frag/) !== cor(/rifle - focused/) && cor(/launcher - frag/) !== "cinzento"); assert(/Cada modelo usa só uma destas/.test(main(win).textContent));
+  pick(/^Land Raider/); assertEqual([...main(win).querySelectorAll(".wpn[class*=lk]")].length, 0); assert(/Pode usar todas/.test(main(win).textContent));
+  pick(/^Redemptor/); assertEqual(new Set([/^Heavy onslaught/, /^Heavy flamer/, /^Fragstorm/, /^Icarus/].map(cor)).size, 4); assertEqual(cor(/^Icarus/), "cinzento"); assertEqual(cor(/supercharge/), cor(/^Heavy onslaught/));
+});
+
 run();

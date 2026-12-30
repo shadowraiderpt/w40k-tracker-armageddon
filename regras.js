@@ -151,6 +151,7 @@ const EXERCITOS = [
 const COMO_FUNCIONA = [
   ["A ideia", "Vocês mexem as miniaturas e lançam os dados na mesa. A app diz o que fazer a seguir, faz as contas e guarda tudo."],
   ["O botão vermelho", "Em baixo à direita. Diz qual é o passo seguinte. Se faltar alguma coisa, a app avisa, mas nunca te impede de avançar."],
+  ["As cores das armas", "Armas da mesma cor: é uma ou outra. As cinzentas usam-se também, se a miniatura as tiver."],
   ["O que está bloqueado", "Se uma unidade não pode disparar ou fazer charge, a app não deixa e diz porquê. Se o que está marcado é que está errado, toca em \"Está mal marcado?\" para corrigir. No nível 4 só avisa, porque o detachment pode abrir exceções."],
   ["Enganaste-te?", "Toca em Desfazer, em baixo à esquerda, as vezes que precisares."],
   ["Os lados", "Cada jogador tem uma coluna. Toca no nome ou numa unidade para veres a ficha e corrigires modelos vivos ou wounds. Toca nos números para corrigires VP e CP."],

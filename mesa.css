@@ -110,6 +110,9 @@ details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;c
 .wpn .prof i{font-style:normal;color:var(--text-sec);font-weight:500;margin-left:9px;}
 .wpn .kw{grid-column:1/-1;font-size:15px;color:var(--text-sec);font-weight:500;}
 .wpn:disabled{opacity:.7;background:none;}
+.lkbox{display:grid;gap:6px;} .lkt{margin:4px 0 0;font-weight:600;font-size:16px;}
+.wpn.lk0{background:#17384f;border-color:#3f7ba3;} .wpn.lk1{background:#3f2757;border-color:#8a5fb5;} .wpn.lk2{background:#1c452f;border-color:#4a9169;} .wpn.lk3{background:#55301a;border-color:#b0703f;} .wpn.lk4{background:#4f1f3b;border-color:#ab5485;}
+.wpn[class*=" lk"] .kw,.wpn[class*=" lk"] .prof i{color:#d3d6d2;}
 .wpn.on{background:#4a3c10;border:2px solid var(--gold);color:var(--text);} .wpn.on .kw,.wpn.on .prof i{color:#e8dfc0;}
 .q{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .q .yn{display:flex;gap:8px;} .q .yn button{min-width:78px;}
