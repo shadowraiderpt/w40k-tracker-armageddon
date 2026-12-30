@@ -378,6 +378,7 @@ function availModels(u, w, extra) {
   const uses = usesOf(u.id).concat(extra || []), wid = weaponIdentity(w), keys = attackingGroupsFor(u, w).map(g => g.key);
   const same = uses.filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0);
   let left = _maxModels(u, w) - same;
+  if (hasKeyword(w, "ONE SHOT") && M().daily["shot" + u.id + wid]) return 0;
   if (w.range === "Melee" && !hasKeyword(w, "EXTRA ATTACKS")) {
     const busy = uses.filter(x => x.melee && x.keys.some(k => keys.includes(k))).reduce((s, x) => s + x.n, 0);
     left = Math.min(left, attackingGroupsFor(u, w).reduce((s, g) => s + g.liveCount, 0) - busy);
@@ -406,6 +407,7 @@ function whyBusy(u, w) {
   if (w.range === "Melee" || availModels(u, w) > 0) return null;
   const wid = weaponIdentity(w), keys = attackingGroupsFor(u, w).map(g => g.key), uses = usesOf(u.id);
   if (uses.filter(x => x.wid === wid).reduce((s, x) => s + x.n, 0) >= _maxModels(u, w)) return null; // já disparou: sai da lista
+  if (hasKeyword(w, "ONE SHOT")) return "Já foi disparada. Só se usa 1 vez por batalha.";
   const pistol = isCloseQuarters(w) || uses.some(x => x.cq && x.keys.some(k => keys.includes(k)));
   return "Estes modelos já dispararam outra arma." + (pistol ? " Cada um usa a pistola ou as outras, não as duas." : "");
 }
@@ -419,6 +421,7 @@ markWeaponUsed = (id, w) => {
   _markWeapon(id, w);
   const k = phaseInstanceKey() + "-" + id, u = findInstance(id), c = state.cycle;
   (M().uses[k] = M().uses[k] || []).push(useRecord(u, w, c.modelsAttacking));
+  if (hasKeyword(w, "ONE SHOT")) M().daily["shot" + id + weaponIdentity(w)] = true;
   if (state.game.phase === "fight" && M().fight && c.targetId) M().fight.hitBy[c.targetId] = String(id);
 };
 const _markActed = markUnitActedThisPhase;
@@ -435,9 +438,12 @@ const _synapse = synapseStatus;
 synapseStatus = (u, a) => activeEffects(u).some(e => e.synapse) ? true : _synapse(u, a);
 const _condKw = conditionalWeaponKeywords;
 conditionalWeaponKeywords = (u, w, t) => {
-  const r = _condKw(u, w, t);
+  let r = _condKw(u, w, t);
+  // Special-issue Optics (Eliminators): a escolha vale para todas as armas de tiro da unidade, neste turno.
+  if (r && r.range !== "Melee" && !M().snap && M().daily[opticsKey(u)] === "cover") r = grantWeaponKeyword(r, "IGNORES COVER", null);
   return r && r.range === "Melee" && M().epic[phaseInstanceKey() + "-" + u.id] && datasheetHasUnitKeyword(r.sourceDatasheet, "CHARACTER") ? grantWeaponKeyword(r, "PRECISION", null) : r;
 };
+const opticsKey = u => "optics" + T() + "-" + u.id;
 const nothing = () => h("span");
 // Só o nome de quem pega nos dados: lê-se do outro lado da mesa.
 renderRollerBadge = (role, name, why) => {
@@ -517,10 +523,16 @@ renderPicker = (instances, phaseKey) => {
   if (why) wrap.appendChild(h("div", "notice", why + ". Só dispara se houver uma regra que o permita."));
   if (!free.length) { wrap.appendChild(h("p", "", fresh ? "Esta unidade não tem armas para usar agora." : "Todas as armas desta unidade já foram usadas.")); wrap.appendChild(row(btn("Terminar unidade", "primary", () => endUnit(u)))); return wrap; }
 
+  const optics = phaseKey === "shooting" && !M().snap && fresh && u.groups.map(g => findDatasheet(library, g.datasheetName)).find(d => d && d.optics);
+  if (optics) {
+    const pick = M().daily[opticsKey(u)], opt = (v, t) => btn(t, pick === v ? "on" : "", () => { M().daily[opticsKey(u)] = pick === v ? null : v; });
+    wrap.appendChild(panel(h("h3", "", optics.optics + ": escolhe uma"), row(opt("cover", "Ignorar a cobertura"), opt("see", "Ver um alvo escondido 6\" mais longe"))));
+  }
   if (c.weaponIdx === "") {
     wrap.appendChild(h("h3", "", "Com que arma?"));
     const main = {}; if (phaseKey === "shooting") free.forEach(([w]) => { if (!w.additional && !isCloseQuarters(w) && !weaponSourceIsMV(w) && availModels(u, w)) (main[w.sourceDatasheet] = main[w.sourceDatasheet] || new Set()).add(weaponIdentity(w)); });
     if (Object.values(main).some(x => x.size > 1)) wrap.appendChild(h("p", "sec", "Cada modelo só dispara a arma que tem na mão. Usa só as que as tuas miniaturas têm, e começa pelas especiais: a app desconta-as das outras."));
+    else if (free.some(([w]) => w.wargear_note)) wrap.appendChild(h("p", "sec", "Usa só as armas que a tua miniatura tem. As outras, deixa-as ficar."));
     const usable = free.map(([, i]) => i), shown = [];
     weapons.forEach((w, i) => {
       if (usable.includes(i)) { shown.push(w); wrap.appendChild(wpnBtn(u, w, i, phaseKey)); return; }
@@ -548,6 +560,11 @@ renderPicker = (instances, phaseKey) => {
   const q = panel();
   if (keywordValue(w, "RAPID FIRE") !== null) q.appendChild(yesNo("Rapid Fire: a metade do alcance ou menos?", c.rapidFireHalfRange, v => { c.rapidFireHalfRange = v; }));
   if (keywordValue(w, "MELTA") !== null) q.appendChild(yesNo("Melta: a metade do alcance ou menos?", c.meltaHalfRange, v => { c.meltaHalfRange = v; }));
+  const wrath = phaseKey === "shooting" && !unitIsMV(t) ? (findDatasheet(library, w.sourceDatasheet) || {}).devWithin12 : null;
+  const halfOpen = (keywordValue(w, "RAPID FIRE") !== null && c.rapidFireHalfRange === null) || (keywordValue(w, "MELTA") !== null && c.meltaHalfRange === null);
+  const askWrath = !!wrath && !halfOpen && within12(w, Object.assign({}, c, { within12: null })) === null;
+  if (askWrath) q.appendChild(yesNo(wrath + ": o alvo está a 12\" ou menos?", c.within12, v => { c.within12 = v; }));
+  if (wrath && within12(w, c) === true) q.appendChild(h("p", "gold", wrath + ": tem [DEVASTATING WOUNDS]. Cada 6 ao ferir passa sem save."));
   if (keywordValue(w, "BLAST") !== null || keywordValue(w, "CLEAVE") !== null) c.blastCleaveModels = totalLive(t);
   let cover = false;
   if (phaseKey === "shooting" && !M().snap && !hasKeyword(w, "TORRENT")) {
@@ -563,7 +580,7 @@ renderPicker = (instances, phaseKey) => {
   wrap.appendChild(q);
   const blast = phaseKey === "shooting" && hasKeyword(w, "BLAST") && engaged(t);
   if (blast) wrap.appendChild(h("div", "notice", "[BLAST] não pode ter como alvo uma unidade engaged."));
-  wrap.appendChild(btn("Atacar", "primary", () => startAttack(u, t, w, phaseKey, cover), cover === null || !weaponPreCycleQuestionsAnswered(w, c) || blast));
+  wrap.appendChild(btn("Atacar", "primary", () => startAttack(u, t, w, phaseKey, cover), cover === null || !weaponPreCycleQuestionsAnswered(w, c) || (askWrath && c.within12 === null) || blast));
   return wrap;
 };
 function allocOrders(t) {
@@ -575,7 +592,7 @@ function allocOrders(t) {
 }
 function startAttack(u, t, w, phaseKey, cover) {
   const o = state.cycle, c = state.cycle = emptyCycle(), mv = moveOf(u);
-  ["attackerId", "weaponIdx", "targetId", "rapidFireHalfRange", "meltaHalfRange", "blastCleaveModels", "abilityAttacksAdjust"].forEach(k => { c[k] = o[k]; });
+  ["attackerId", "weaponIdx", "targetId", "rapidFireHalfRange", "meltaHalfRange", "within12", "blastCleaveModels", "abilityAttacksAdjust"].forEach(k => { c[k] = o[k]; });
   c.step = 1; c.snap = !!M().snap;
   const orders = allocOrders(t);
   c.allocOrder = orders.length === 1 ? orders[0] : null;

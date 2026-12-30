@@ -56,6 +56,9 @@ const LEMBRETES_UNIDADE = [
   { ds: "Eradicator Squad with Heavy Bolters", step: "shoot", side: "a", text: "Overlapping Destruction: escolhe um só inimigo; os Heavy bolters contra ele têm [BLAST 1]." },
   { ds: "Winged Tyranid Prime", step: "fight", side: "x", text: "Death Blow: se morrer antes de lutar, rola 1D6. Com 4+ ainda luta antes de sair." },
   { ds: "Neurogaunts", step: "cmd-shock", side: "a", text: "Neurocytes: a 6\" de outra unidade SYNAPSE, também contam como SYNAPSE." },
+  { ds: "Land Raider Redeemer", step: "move", side: "a", text: "Leva até 14 modelos de infantaria. Quem vai lá dentro não está na mesa: a app não o sabe, por isso lembrem-se vocês. Assault Ramp: depois de um move normal, podem sair logo." },
+  { ds: "Eliminator Squad", step: "shoot", side: "o", text: "Stealth: têm sempre cobertura. Escondidos em terreno, só se veem a 12\"." },
+  { ds: "Eliminator Squad", step: "setup", side: "x", text: "Infiltrators: podem começar fora da tua zona, a mais de 8\" da zona inimiga e dos inimigos." },
   { ds: "Neurolictor", step: "setup", side: "x", text: "Infiltrators: pode começar fora da tua zona, a mais de 8\" da zona inimiga e dos inimigos." },
   { ds: "Von Ryan's Leapers", step: "setup", side: "x", text: "Infiltrators: podem começar fora da tua zona, a mais de 8\" da zona inimiga e dos inimigos." },
 ];
@@ -187,6 +190,7 @@ const PALAVRAS_ARMA = {
   "EXTRA ATTACKS": "Ataca com esta e também com a arma principal.",
   "ANTI": "Contra esse tipo de alvo, o número indicado ou mais fere sempre.",
   "LANCE": "+1 para ferir se a unidade fez charge neste turno.",
+  "ONE SHOT": "Só se dispara 1 vez por batalha.",
   "INDIRECT FIRE": "Pode disparar a um alvo que não vê, mas acerta pior.",
 };
 const PALAVRAS = [

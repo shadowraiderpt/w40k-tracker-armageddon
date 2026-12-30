@@ -117,7 +117,59 @@ const RAW_UNITS = {
       "abilities":["Core: Deep Strike",
         "Purgation Run: na tua Shooting phase, depois de disparar, pode mover até D6\"; se o fizer, não pode declarar charge neste turno"],
       "wingedSwarm":{"name":"Purgation Run","distance":"D6\""},
-      "defaultCount":1}
+      "defaultCount":1},
+    {"name":"Land Raider Redeemer","points":260,"source":"Wahapedia 11ª (codex SM out. 2026) + registo oficial v1.7","verifiedAt":"2026-12-30","pointsSource":"MFM v1.7, consultado 2026-12-30","pointsTiers":[{"upTo":1,"bySize":{"1":260}},{"from":2,"bySize":{"1":280}}],"keywords":["VEHICLE","EXPLOSIVES","FRAME","SMOKE","TRANSPORT"],"stats":{"M":"12\"","T":12,"SV":"2+","W":16,"LD":"6+","OC":5},
+      "abilities":["Core: Damaged 6 (com 6 wounds ou menos, -1 a acertar), Deadly Demise D6",
+        "Transporte: leva até 14 modelos de infantaria Space Marines. Os GRAVIS (Eradicators) e TERMINATOR contam por 2; não leva JUMP PACK",
+        "Assault Ramp: na tua Movement phase, quando acaba um move normal, quem vai lá dentro pode sair logo (assault disembark)",
+        "Wrath of the Machine Spirit: contra um alvo a 12\" ou menos, as armas de tiro têm [DEVASTATING WOUNDS], exceto contra MONSTER e VEHICLE"],
+      "damaged":{"maxWounds":6,"hitPenalty":1},
+      "deadlyDemise":"D6",
+      "devWithin12":"Wrath of the Machine Spirit",
+      "ranged_weapons":[
+        {"name":"Flamestorm cannon - esquerdo","keywords":["BLAST 2","TORRENT"],"range":"12\"","A":4,"BS":"N/A","S":6,"AP":-2,"D":2},
+        {"name":"Flamestorm cannon - direito","keywords":["BLAST 2","TORRENT"],"range":"12\"","A":4,"BS":"N/A","S":6,"AP":-2,"D":2},
+        {"name":"Twin assault cannon","keywords":["SUSTAINED HITS 1","TWIN-LINKED"],"range":"24\"","A":6,"BS":"3+","S":6,"AP":-2,"D":1},
+        {"name":"Multi-melta","keywords":["MELTA 3"],"range":"18\"","A":2,"BS":"3+","S":10,"AP":-3,"D":"D3+2","wargear_note":"só se a miniatura a tiver"},
+        {"name":"Storm bolter","keywords":["RAPID FIRE 2"],"range":"24\"","A":2,"BS":"3+","S":5,"AP":-1,"D":1,"wargear_note":"só se a miniatura o tiver"},
+        {"name":"Hunter-killer missile","keywords":["ONE SHOT"],"range":"48\"","A":1,"BS":"2+","S":14,"AP":-3,"D":"D3+3","wargear_note":"só se a miniatura o tiver"}
+      ],
+      "melee_weapons":[{"name":"Armoured tracks","range":"Melee","A":6,"WS":"4+","S":8,"AP":0,"D":1}],
+      "defaultCount":1},
+    {"name":"Redemptor Dreadnought","points":180,"source":"Wahapedia 11ª (codex SM out. 2026) + registo oficial v1.7","verifiedAt":"2026-12-30","pointsSource":"MFM v1.7, consultado 2026-12-30","pointsTiers":[{"upTo":2,"bySize":{"1":180}},{"from":3,"bySize":{"1":200}}],"keywords":["VEHICLE","DREADNOUGHT","WALKER"],"stats":{"M":"8\"","T":10,"SV":"2+","W":12,"LD":"6+","OC":4},
+      "abilities":["Core: Damaged 4 (com 4 wounds ou menos, -1 a acertar), Deadly Demise D3",
+        "Duty Eternal: os ataques contra esta unidade com Strength maior que a Toughness dela têm -1 a ferir",
+        "Macro plasma incinerator: esta arma custa mais 10 pontos (a app não os soma)"],
+      "damaged":{"maxWounds":4,"hitPenalty":1},
+      "deadlyDemise":"D3",
+      "woundPenaltyIfStronger":"Duty Eternal",
+      "ranged_weapons":[
+        {"name":"Heavy onslaught gatling cannon","profileOf":"Arma principal do Redemptor","keywords":["DEVASTATING WOUNDS","SUSTAINED HITS 2"],"devastatingWoundsExceptTargets":["MONSTER","VEHICLE"],"sustainedHitsExceptTargets":["MONSTER","VEHICLE"],"range":"24\"","A":12,"BS":"3+","S":6,"AP":-1,"D":1,"wargear_note":"usa a arma principal que a miniatura tem"},
+        {"name":"Macro plasma incinerator - standard","profileOf":"Arma principal do Redemptor","keywords":["BLAST 1"],"range":"36\"","A":"D3+3","BS":"3+","S":9,"AP":-3,"D":2,"wargear_note":"em vez do Heavy onslaught gatling cannon"},
+        {"name":"Macro plasma incinerator - supercharge","profileOf":"Arma principal do Redemptor","keywords":["BLAST 1","HAZARDOUS"],"range":"36\"","A":"D3+3","BS":"3+","S":10,"AP":-4,"D":3,"wargear_note":"em vez do Heavy onslaught gatling cannon"},
+        {"name":"Heavy flamer","profileOf":"Arma do punho do Redemptor","keywords":["BLAST 2","TORRENT"],"range":"12\"","A":3,"BS":"N/A","S":5,"AP":-1,"D":1,"wargear_note":"usa a que a miniatura tem"},
+        {"name":"Onslaught gatling cannon","profileOf":"Arma do punho do Redemptor","keywords":["DEVASTATING WOUNDS"],"devastatingWoundsExceptTargets":["MONSTER","VEHICLE"],"range":"24\"","A":8,"BS":"3+","S":5,"AP":-1,"D":1,"wargear_note":"em vez do Heavy flamer"},
+        {"name":"Fragstorm grenade launchers","profileOf":"Armas do corpo do Redemptor","keywords":["BLAST 2"],"range":"18\"","A":6,"BS":"3+","S":4,"AP":-1,"D":1,"wargear_note":"usa as que a miniatura tem"},
+        {"name":"Storm bolters","profileOf":"Armas do corpo do Redemptor","keywords":["RAPID FIRE 4"],"range":"24\"","A":4,"BS":"3+","S":5,"AP":-1,"D":1,"wargear_note":"em vez dos Fragstorm grenade launchers"},
+        {"name":"Icarus rocket pod","keywords":["ANTI-FLY 2+"],"range":"24\"","A":3,"BS":"3+","S":6,"AP":-1,"D":2,"wargear_note":"só se a miniatura o tiver"}
+      ],
+      "melee_weapons":[{"name":"Redemptor fist","range":"Melee","A":5,"WS":"3+","S":12,"AP":-3,"D":"D3+3"}],
+      "defaultCount":1},
+    {"name":"Eliminator Squad","points":85,"source":"Wahapedia 11ª (codex SM out. 2026) + registo oficial v1.7","verifiedAt":"2026-12-30","pointsSource":"MFM v1.7, consultado 2026-12-30","pointsTiers":[{"upTo":2,"bySize":{"3":85}},{"from":3,"bySize":{"3":95}}],"keywords":["INFANTRY","EXPLOSIVES","PHOBOS","SMOKE"],"stats":{"M":"8\"","T":4,"SV":"3+","W":2,"LD":"6+","OC":1},
+      "abilities":["Core: Infiltrators, Stealth",
+        "Chameleoline Cloaks: a distância a que esta unidade é vista quando está hidden é 3\" menor (12\" em vez de 15\")",
+        "Special-issue Optics and Ammunition: na tua Shooting phase, ao ser escolhida para disparar, escolhe uma: as armas de tiro têm [IGNORES COVER]; ou uma unidade inimiga a 24\" passa a ver-se 6\" mais longe até esta acabar de disparar",
+        "Las fusil: cada um custa mais 5 pontos (a app não os soma)"],
+      "stealth":true,
+      "optics":"Special-issue Optics",
+      "ranged_weapons":[
+        {"name":"Bolt sniper rifle","keywords":["HEAVY","PRECISION"],"range":"36\"","A":1,"BS":"3+","S":6,"AP":-2,"D":3},
+        {"name":"Las fusil","keywords":["HEAVY"],"range":"36\"","A":1,"BS":"3+","S":10,"AP":-3,"D":"D3+3","wargear_note":"só as miniaturas que o têm"},
+        {"name":"Instigator bolt carbine","keywords":["LETHAL HITS","PRECISION","RAPID FIRE 2"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"24\"","A":2,"BS":"2+","S":5,"AP":-2,"D":2,"maxModels":1,"wargear_note":"só o sargento, se a tiver"},
+        {"name":"Bolt pistol","keywords":["CLOSE-QUARTERS"],"range":"12\"","A":1,"BS":"3+","S":5,"AP":-1,"D":1}
+      ],
+      "melee_weapons":[{"name":"Ceramite fists","range":"Melee","A":3,"WS":"3+","S":5,"AP":0,"D":1}],
+      "defaultCount":3}
   ],
   orks: [
     {"name":"Warboss","points":100,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","warlordCp":"Da Boss","keywords":["INFANTRY","CHARACTER","EXPLOSIVES","WARBOSS"],"stats":{"M":"6\"","T":6,"SV":"4+","InvSV":"5+","W":6,"LD":"6+","OC":1},
@@ -872,6 +924,8 @@ const BOX_LIMITS = {
   "Captain with Relic Shield": 1, "Librarian": 1, "Chaplain with Jump Pack": 1, "Ancient": 1,
   "Intercessor Squad": 10, "Vanguard Veteran Squad with Jump Packs": 5,
   "Eradicator Squad with Heavy Bolters": 3, "Land Speeder": 1,
+  // Uma caixa de cada, dito pelo utilizador a 30/12/2026.
+  "Land Raider Redeemer": 1, "Redemptor Dreadnought": 1, "Eliminator Squad": 3,
   "Warboss": 1, "Bigboss": 1, "Bannernob": 1, "Painboy": 1, "Weirdboy": 1,
   "Boyz": 20, "Gretchin": 20, "Wartrakks": 2, "Big Mek Dakkarig": 1,
   // Orks do Micael; máximos dados pelo utilizador a 28/12/2026.
@@ -1268,6 +1322,15 @@ function grantWeaponKeyword(w, keyword, value) {
   const text = value != null ? (keyword + " " + Math.max(existing || 0, value)) : keyword;
   return Object.assign({}, w, { keywords: kws.concat([text]) });
 }
+// O alvo está a 12" ou menos? true/false quando a arma ou outra resposta já o diz; null = perguntar.
+function within12(w, c) {
+  const range = parseInt(w.range, 10);
+  if (range <= 12) return true;
+  const half = keywordValue(w, "RAPID FIRE") !== null ? c.rapidFireHalfRange : keywordValue(w, "MELTA") !== null ? c.meltaHalfRange : null;
+  if (half === true && range / 2 <= 12) return true;
+  if (half === false && range / 2 >= 12) return false;
+  return c.within12 === true || c.within12 === false ? c.within12 : null;
+}
 function auraAdjustedWeapon(attacker, weapon, target) {
   let w = weapon;
   for (const name of attacker.datasheetNames) {
@@ -1298,6 +1361,10 @@ function auraAdjustedWeapon(attacker, weapon, target) {
     // Even More Dakka (Big Mek Dakkarig): riled up → [SUSTAINED HITS 1] nas armas de tiro.
     if (ds.sustainedWhenRiled && w.range !== "Melee" && w.sourceDatasheet === ds.name && isRiledUp(attacker)) {
       w = grantWeaponKeyword(w, "SUSTAINED HITS", ds.sustainedWhenRiled);
+    }
+    // Wrath of the Machine Spirit (Land Raider): [DEVASTATING WOUNDS] a 12" ou menos, exceto contra MONSTER/VEHICLE.
+    if (target && ds.devWithin12 && w.range !== "Melee" && w.sourceDatasheet === ds.name && !unitIsMV(target) && within12(w, state.cycle) === true) {
+      w = grantWeaponKeyword(w, "DEVASTATING WOUNDS", null);
     }
     const bv = ds.attacksBonusVsNonMV;
     if (target && bv && bv.weapon === w.name && w.sourceDatasheet === ds.name && !unitIsMV(target)) {
@@ -1652,6 +1719,7 @@ function emptyCycle() {
     critWounds: null, critInstances: null, critInstancesByGroup: null,
     // Fire Overwatch (snap shooting).
     snap: false,
+    within12: null,
     // SUSTAINED HITS X: quantos dos hits confirmados foram um 6 não
     // modificado — cada um gera X hits automáticos adicionais.
     sustainedHits: null,
@@ -3261,7 +3329,7 @@ function renderAttackCycle(phaseKey) {
   const isTorrent = phaseKey === "shooting" && hasKeyword(weapon, "TORRENT");
   const isDevWounds = hasKeyword(weapon, "DEVASTATING WOUNDS") && !(weapon.devastatingWoundsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) && (!weapon.devastatingWoundsOnlyTargets || weapon.devastatingWoundsOnlyTargets.some(k => targetHasUnitKeyword(target, k)));
   // c.snap (15.09, Fire Overwatch): só acerta com 6 natural, sem críticos nem rerolls.
-  const sustainedX = !isTorrent && !c.snap && hasKeyword(weapon, "SUSTAINED HITS") ? keywordValue(weapon, "SUSTAINED HITS") : null;
+  const sustainedX = !isTorrent && !c.snap && hasKeyword(weapon, "SUSTAINED HITS") && !(weapon.sustainedHitsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) ? keywordValue(weapon, "SUSTAINED HITS") : null;
   // HEAVY: +1 ao hit roll se a unidade não se moveu mais de 3" este turno —
   // condição física respondida pelo jogador antes do passo de hits.
   const isHeavy = !isTorrent && hasKeyword(weapon, "HEAVY");
@@ -3353,7 +3421,10 @@ function renderAttackCycle(phaseKey) {
   // (ajuste manual + bónus automáticos, incluindo futuros) é travada a ±1
   // aqui, num único sítio. Não afeta critThreshold (Anti-X usa o dado não
   // modificado).
-  const woundModifiersRaw = c.woundAdjust + lanceValue + meleeWoundBonusValue + sabWoundBonusValue + nodeLashWoundValue;
+  // Duty Eternal (Redemptor): -1 a ferir se a Strength do ataque for maior que a Toughness da unidade.
+  const strongerDs = target.groups.filter(g => g.liveCount > 0).map(g => findDatasheet(library, g.datasheetName)).find(d => d && d.woundPenaltyIfStronger);
+  const strongerPenalty = strongerDs && Number(weapon.S) > targetT ? 1 : 0;
+  const woundModifiersRaw = c.woundAdjust + lanceValue + meleeWoundBonusValue + sabWoundBonusValue + nodeLashWoundValue - strongerPenalty;
   const woundModifiersTotal = Math.max(-1, Math.min(1, woundModifiersRaw));
   const effWoundThreshold = adjustedThreshold(woundT, woundModifiersTotal);
 
@@ -3680,6 +3751,7 @@ function renderAttackCycle(phaseKey) {
     if (lethalCrits) woundBonusChips.push("LETHAL HITS: " + lethalCrits + " wound(s) automático(s)");
     if (sabWoundBonusValue) woundBonusChips.push("PSYCHOLOGICAL SABOTEUR: +1 ao ferir");
     if (meleeWoundBonusValue) woundBonusChips.push("+" + meleeWoundBonusValue + " ao ferir (melee, permanente)");
+    if (strongerPenalty) woundBonusChips.push(strongerDs.woundPenaltyIfStronger.toUpperCase() + ": -1 a ferir (Strength maior que a Toughness), já contado");
     if (lanceValue) woundBonusChips.push("LANCE: +1 ao ferir (fez charge)");
     if (synapseAnswer === true) woundBonusChips.push("SYNAPSE: +1 Strength já incluído");
     if (rerollWoundsDs) woundBonusChips.push(rerollWoundsDs.rerollWoundsMeleeAtHalf.toUpperCase() + ": podes repetir os wound rolls falhados");

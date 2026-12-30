@@ -418,4 +418,81 @@ test("Warlord: o botão diz o que dá, e a app avisa quando falta escolher", () 
   assert(!/Falta escolher o Warlord/.test(text(win))); assert(/É o Warlord \(\+1 CP por ronda\)/.test(text(win)));
 });
 
+// Land Raider Redeemer, Redemptor e Eliminators (30/12/2026).
+const pickW = (win, re) => { const b = [...main(win).querySelectorAll("button.wpn")].find(x => re.test(x.textContent)); if (!b) throw new Error("sem arma " + re + ": " + main(win).textContent.slice(0, 900)); return b; };
+const attackBtn = win => [...main(win).querySelectorAll("button")].find(b => /^Atacar$/.test(b.textContent));
+
+test("Unidades novas: pontos, wounds, uma de cada, e o ecrã de adicionar mostra-as", () => {
+  const win = loadApp({ page: "mesa.html" });
+  [["Land Raider Redeemer", 260, 16, 1], ["Redemptor Dreadnought", 180, 12, 1], ["Eliminator Squad", 85, 2, 3]].forEach(([n, p, w, k]) => {
+    const id = add(win, "playerA", n), x = win.findRealUnit(id), d = win.findDatasheet(win.__library, n);
+    assertEqual(win.unitPointsFor(win.__state.setup.playerA, x).points, p, n); assertEqual(Number(x.groups[0].stats.W), w, n);
+    assertEqual(x.groups[0].initialCount, k, n); assertEqual(win.remainingCount(d), 0, n);
+  });
+});
+
+test("Wrath of the Machine Spirit: 12\" dá [DEVASTATING WOUNDS]; ao longe pergunta; nunca contra VEHICLE", () => {
+  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz"), mek: add(w, "playerB", "Big Mek Dakkarig") }));
+  goto(win, "shoot"); tap(win, /Land Raider/);
+  pickW(win, /esquerdo/).click(); tap(win, /^Boyz/);
+  assert(/Wrath of the Machine Spirit: tem \[DEVASTATING/.test(text(win)), "a arma só chega a 12"); assert(!/o alvo está a 12/.test(text(win)));
+  pickW(win, /esquerdo/).click(); pickW(win, /Twin assault/).click(); // o alvo já está escolhido
+  assert(/o alvo está a 12" ou menos/.test(text(win))); 
+  win.__state.cycle.cover = false; win.render();
+  assert(attackBtn(win).disabled, "falta responder");
+  win.__state.cycle.within12 = true; win.render(); assert(!attackBtn(win).disabled); attackBtn(win).click();
+  const kw = t => win.conditionalWeaponKeywords(win.findInstance(ids.lr), win.weaponsForPhase(win.findInstance(ids.lr), "shooting").find(x => /Twin/.test(x.name)), win.findInstance(t)).keywords.join();
+  assertEqual(win.__state.cycle.within12, true, "a resposta passa para o ataque");
+  assert(/DEVASTATING/.test(kw(ids.boyz))); assert(!/DEVASTATING/.test(kw(ids.mek)));
+  win.__state.cycle.within12 = false; assert(!/DEVASTATING/.test(kw(ids.boyz)));
+});
+
+test("Storm bolter: a resposta do Rapid Fire (12\") já serve para o Wrath", () => {
+  const { win } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
+  goto(win, "shoot"); tap(win, /Land Raider/); pickW(win, /Storm bolter/).click();
+  win.__state.cycle.rapidFireHalfRange = true; win.render(); assert(/Wrath of the Machine Spirit: tem/.test(text(win))); assert(!/o alvo está a 12/.test(text(win)));
+  win.__state.cycle.rapidFireHalfRange = false; win.render(); assert(!/Wrath of the Machine Spirit/.test(text(win)));
+});
+
+test("Hunter-killer missile: 1 vez por batalha; as outras armas do Land Raider continuam", () => {
+  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz") }));
+  goto(win, "shoot"); tap(win, /Land Raider/);
+  const w = () => win.weaponsForPhase(win.findInstance(ids.lr), "shooting"), hk = () => w().find(x => /Hunter/.test(x.name)), left = x => win.maxModelsAttacking(win.findInstance(ids.lr), x);
+  win.__state.cycle.modelsAttacking = 1; win.__state.cycle.targetId = String(ids.boyz); win.markWeaponUsed(ids.lr, hk());
+  assertEqual(left(hk()), 0); w().filter(x => !/Hunter/.test(x.name)).forEach(x => assertEqual(left(x), 1, x.name));
+  goto(win, "turn-end"); next(win); goto(win, "turn-end"); next(win); goto(win, "shoot"); tap(win, /Land Raider/);
+  assertEqual(left(hk()), 0, "na ronda seguinte também não");
+  const b = pickW(win, /Hunter/); assert(b.disabled && /1 vez por batalha/.test(b.textContent));
+});
+
+test("Duty Eternal: -1 a ferir só quando a Strength passa a Toughness 10", () => {
+  const { win, ids } = game(w => ({ mek: add(w, "playerA", "Land Raider Redeemer"), boss: add(w, "playerB", "Redemptor Dreadnought") }));
+  goto(win, "shoot");
+  const wound = re => { const c = win.__state.cycle = win.__emptyCycle(), a = win.findInstance(ids.mek), ws = win.weaponsForPhase(a, "shooting"); c.attackerId = String(ids.mek); c.targetId = String(ids.boss); c.weaponIdx = String(ws.findIndex(x => re.test(x.name))); c.step = 2; c.hits = 1; c.modelsAttacking = 1; c.meltaHalfRange = false; c.rapidFireHalfRange = false; c.blastCleaveModels = 1; c.sustainedHits = 0; return win.renderAttackCycle("shooting").textContent; };
+  const hk = wound(/Hunter/); assert(/DUTY ETERNAL/.test(hk) && /4\+/.test(hk), "S14 contra T10 fere com 3+; com -1, 4+: " + hk.slice(0, 300));
+  assert(!/DUTY ETERNAL/.test(wound(/Multi-melta/)), "S10 não é maior que T10");
+});
+
+test("Redemptor: uma arma de cada par, Sustained Hits não vale contra VEHICLE", () => {
+  const { win, ids } = game(w => ({ r: add(w, "playerA", "Redemptor Dreadnought"), boyz: add(w, "playerB", "Boyz"), mek: add(w, "playerB", "Big Mek Dakkarig") }));
+  goto(win, "shoot"); tap(win, /Redemptor/); assert(/Usa só as armas que a tua miniatura tem/.test(text(win)));
+  const ws = () => win.weaponsForPhase(win.findInstance(ids.r), "shooting"), left = re => win.maxModelsAttacking(win.findInstance(ids.r), ws().find(x => re.test(x.name)));
+  const hits = t => { const c = win.__state.cycle = win.__emptyCycle(); c.attackerId = String(ids.r); c.targetId = String(t); c.weaponIdx = "0"; c.step = 1; c.hits = 5; c.modelsAttacking = 1; c.attacksConfirmed = true; win.renderAttackCycle("shooting"); c.step = 2; return win.renderAttackCycle("shooting").textContent; };
+  assert(/6 naturais/i.test(hits(ids.boyz)), "contra infantaria pergunta os 6"); assert(!/6 naturais/i.test(hits(ids.mek)), "contra VEHICLE não");
+  const c = win.__state.cycle = win.__emptyCycle(); c.modelsAttacking = 1; c.targetId = String(ids.boyz); win.markWeaponUsed(ids.r, ws().find(x => /^Heavy onslaught/.test(x.name)));
+  assertEqual(left(/standard/), 0); assertEqual(left(/supercharge/), 0); assertEqual(left(/^Heavy flamer/), 1); assertEqual(left(/^Storm/), 1);
+});
+
+test("Eliminators: Optics ignora a cobertura na unidade toda; cada modelo dispara uma arma; têm Stealth", () => {
+  const { win, ids } = game(w => ({ e: add(w, "playerA", "Eliminator Squad"), boyz: add(w, "playerB", "Boyz") }));
+  goto(win, "shoot"); tap(win, /Eliminator/);
+  tap(win, /Ignorar a cobertura/); pickW(win, /Bolt sniper/).click();
+  assert(!/está em cobertura\?/.test(text(win)), "já não pergunta pela cobertura"); 
+  const ws = win.weaponsForPhase(win.findInstance(ids.e), "shooting"), left = re => win.maxModelsAttacking(win.findInstance(ids.e), ws.find(x => re.test(x.name)));
+  assertEqual(left(/Las/), 3); assertEqual(left(/Instigator/), 1);
+  win.__state.cycle.modelsAttacking = 1; win.markWeaponUsed(ids.e, ws.find(x => /Las/.test(x.name)));
+  assertEqual(left(/sniper/), 2); assertEqual(left(/pistol/), 2);
+  assertEqual(win.eval("covered(findRealUnit(" + ids.e + "), {keywords:['IGNORES COVER']})"), true);
+});
+
 run();
