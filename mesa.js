@@ -776,7 +776,7 @@ function dress(wrap, phaseKey) {
     const banner = reset.parentElement, notes = [...banner.children].filter(x => x.tagName === "DIV").map(x => x.textContent);
     const a = real(c.attackerId), t = real(c.targetId), w = weaponsForPhase(findInstance(a.id), phaseKey)[c.weaponIdx];
     const head = stack(h("div", "vs", null, [h("span", "", uname(a)), h("span", "sec", (w ? w.name : "") + " contra"), h("span", "", uname(t))]));
-    if (c.snap) head.appendChild(h("div", "notice", "Overwatch: só acerta com 6 natural, até 24\" e a um alvo visível. Sem rerolls nos hits."));
+    if (c.snap) head.appendChild(h("div", "notice", "Overwatch: só acerta com 6 natural, até 24\" e a um alvo visível. Sem rerolls nos hits. Cada 6 conta como critical hit."));
     if (notes.length) head.appendChild(h("details", "", null, [h("summary", "", "Regras desta arma"), ...notes.map(n => h("p", "sec", n))]));
     banner.replaceWith(head);
   }
