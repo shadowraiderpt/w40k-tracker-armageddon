@@ -678,14 +678,14 @@ test("Armas montadas: todos os nomes existem nas fichas", () => {
   assertEqual(bad, "");
 });
 
-test("Overwatch: o 6 é um critical hit, por isso LETHAL HITS dos Orks e SUSTAINED HITS contam sozinhos", () => {
+test("Overwatch: o 6 não é critical hit (15.09), por isso LETHAL HITS e SUSTAINED HITS não contam", () => {
   const see = (unit, count, foe, weapon) => { const { win, ids } = game(w => ({ foe: add(w, "playerA", foe), u: add(w, "playerB", unit, { count }) })); goto(win, "move-react");
     win.eval("M().snap = { id: '" + ids.u + "' }; state.cycle = emptyCycle()"); const c = win.__state.cycle; c.attackerId = String(ids.u);
     c.weaponIdx = String(win.eval("weaponsForPhase(findInstance(" + ids.u + "),'shooting').findIndex(w => w.name === '" + weapon + "')")); c.targetId = String(ids.foe); c.modelsAttacking = 9; c.rapidFireHalfRange = false; c.snap = true; c.step = 1; win.render();
     assert(!/Ammo Runts/.test(main(win).textContent)); c.hits = 2; c.step = 2; win.render(); return c; };
-  let c = see("Boyz", 10, "Intercessor Squad", "Shoota"); assertEqual(c.step + "/" + c.wounds, "3/2", "2 acertos ferem logo");
+  let c = see("Boyz", 10, "Intercessor Squad", "Shoota"); assertEqual(c.step + "/" + c.wounds, "2/null", "os 2 acertos ainda têm de ferir");
   c = see("Boyz", 10, "Land Raider Redeemer", "Shoota"); assertEqual(c.step + "/" + c.wounds, "2/null", "contra VEHICLE não há LETHAL HITS");
-  c = see("Eradicator Squad with Heavy Bolters", 3, "Boyz", "Heavy bolter"); assertEqual(c.sustainedHits, 2);
+  c = see("Eradicator Squad with Heavy Bolters", 3, "Boyz", "Heavy bolter"); assertEqual(c.sustainedHits, null);
 });
 
 test("Overwatch com o Land Raider: usa todas as armas, mas sempre contra o mesmo alvo", () => {

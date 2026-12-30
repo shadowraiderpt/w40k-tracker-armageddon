@@ -3331,8 +3331,9 @@ function renderAttackCycle(phaseKey) {
 
   const isTorrent = phaseKey === "shooting" && hasKeyword(weapon, "TORRENT");
   const isDevWounds = hasKeyword(weapon, "DEVASTATING WOUNDS") && !(weapon.devastatingWoundsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) && (!weapon.devastatingWoundsOnlyTargets || weapon.devastatingWoundsOnlyTargets.some(k => targetHasUnitKeyword(target, k)));
-  // c.snap (15.09, Fire Overwatch): só acerta com 6 natural e sem rerolls. Esse 6 é um critical hit (05.01): LETHAL e SUSTAINED HITS contam.
-  const sustainedX = !isTorrent && hasKeyword(weapon, "SUSTAINED HITS") && !(weapon.sustainedHitsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) ? keywordValue(weapon, "SUSTAINED HITS") : null;
+  // c.snap (15.09, Fire Overwatch): só acerta com 6 natural, sem rerolls, e "those hits are not critical hits"
+  // (texto oficial v1.7, lido no site a 30/12/2026; o PDF antigo não traz a frase): LETHAL e SUSTAINED HITS não contam.
+  const sustainedX = !isTorrent && !c.snap && hasKeyword(weapon, "SUSTAINED HITS") && !(weapon.sustainedHitsExceptTargets || []).some(k => targetHasUnitKeyword(target, k)) ? keywordValue(weapon, "SUSTAINED HITS") : null;
   // HEAVY: +1 ao hit roll se a unidade não se moveu mais de 3" este turno —
   // condição física respondida pelo jogador antes do passo de hits.
   const isHeavy = !isTorrent && hasKeyword(weapon, "HEAVY");
@@ -3390,7 +3391,7 @@ function renderAttackCycle(phaseKey) {
   // lethalHitsExceptTargets) OU a ability condicional a charge (Vanguard).
   const weaponLethalHits = hasKeyword(weapon, "LETHAL HITS") && !(weapon.lethalHitsExceptTargets || []).some(k => targetHasUnitKeyword(target, k));
   const bustedLethal = !!(state.game.busted && state.game.busted.turn === turnIndex() && String(state.game.busted.targetId) === String(target.id) && datasheetHasUnitKeyword(weapon.sourceDatasheet, "SPEED FREEKS"));
-  const lethalHitsActive = (weaponLethalHits || bustedLethal || (!!chargeLethalHitsText && c.chargedThisTurn === true));
+  const lethalHitsActive = !c.snap && (weaponLethalHits || bustedLethal || (!!chargeLethalHitsText && c.chargedThisTurn === true));
   // ANTI-X Y+: se o alvo tiver a keyword X (confirmado automaticamente via
   // datasheet, nunca perguntado — não depende de nada físico na mesa),
   // qualquer wound roll ≥ Y é sempre critical wound, mesmo abaixo do
@@ -3707,7 +3708,6 @@ function renderAttackCycle(phaseKey) {
   }
 
   if (c.step === 2) {
-    if (c.snap && !isTorrent) { c.sustainedHits = sustainedX ? c.hits : null; c.lethalHitCrits = lethalHitsActive ? c.hits : null; } // cada acerto foi um 6
     if (sustainedX && c.sustainedHits === null) {
       wrap.appendChild(renderNumberStep({
         title: "Desses hits, quantos foram um 6 não modificado (Sustained Hits " + sustainedX + ")?",
