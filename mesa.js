@@ -235,6 +235,7 @@ function tile(u, o) {
   b.appendChild(h("div", "n", uname(u)));
   b.appendChild(h("div", "m", [liveText(u), usub(u)].filter(Boolean).join(" · ") + (o.meta ? " · " + o.meta : "")));
   const tr = tagRow(u, o.tags); if (tr.children.length) b.appendChild(tr);
+  b.disabled = !!o.off;
   b.onclick = () => { o.pick(u); render(); };
   return b;
 }
@@ -433,6 +434,19 @@ function busyShooting(uses, w, keys) {
   const main = sum(mine.filter(x => !x.add));
   return isCloseQuarters(w) ? Math.max(main, sum(mine.filter(x => x.add))) : main;
 }
+// O que a app sabe que é proibido fica bloqueado. No nível 4 só avisa: há stratagems do detachment, que a app não conhece, que abrem exceções.
+const strict = () => M().level < 4;
+const advBad = (u, w) => !M().snap && !!moveOf(u) && moveOf(u).k === "advance" && !isAssault(u, w);
+// Ecrã de "não pode", com a saída para quando o que está marcado é que está errado.
+function blocked(u, why, verb, leave) {
+  const id = (inside(u) || u).id, foes = enemiesOf(u), act_ = (M().actions[T()] || {})[u.id];
+  return stack(h("div", "notice", why + ": esta unidade não pode " + verb + " neste turno."),
+    row(btn("Está bem", "primary", leave)),
+    moveOf(u) || act_ || foes.length ? h("details", "", null, [h("summary", "", "Está mal marcado?"), row(
+      moveOf(u) ? btn("Apagar o movimento", "small", () => { delete M().moves[T()][id]; }) : null,
+      act_ ? btn("Apagar a ação", "small", () => { delete M().actions[T()][u.id]; }) : null,
+      foes.length ? btn("Já não está em combate", "small", () => unpair(u)) : null)]) : null);
+}
 function whyBusy(u, w) {
   if (w.range === "Melee" || availModels(u, w) > 0) return null;
   const wid = weaponIdentity(w), keys = attackingGroupsFor(u, w).map(g => g.key), uses = usesOf(u.id);
@@ -520,7 +534,7 @@ function wpnLine(w, phaseKey) {
 }
 function wpnBtn(u, w, i, phaseKey) {
   const c = state.cycle, on = String(c.weaponIdx) === String(i);
-  const warn = phaseKey === "shooting" && !M().snap && moveOf(u) && moveOf(u).k === "advance" && !isAssault(u, w) ? "Avançou: esta arma não tem [ASSAULT]. " : "";
+  const warn = phaseKey === "shooting" && advBad(u, w) ? "Avançou: esta arma não tem [ASSAULT]. " : "";
   const b = btn("", "wpn" + (on ? " on" : ""), () => { c.weaponIdx = on ? "" : String(i); c.rapidFireHalfRange = c.meltaHalfRange = c.blastCleaveModels = null; c.cover = null; });
   b.appendChild(h("span", "", w.name + (u.datasheetNames.length > 1 ? " (" + short(w.sourceDatasheet) + ")" : "")));
   b.appendChild(wpnLine(w, phaseKey));
@@ -542,7 +556,7 @@ renderPicker = (instances, phaseKey) => {
   const c = state.cycle, u = c.attackerId ? real(c.attackerId) : null;
   if (!u) return h("div");
   const weapons = weaponsForPhase(findInstance(u.id), phaseKey);
-  const free = weapons.map((w, i) => [w, i]).filter(([w]) => availModels(u, w) > 0 && !weaponBlockedReason(findInstance(u.id), w, phaseKey));
+  const free = weapons.map((w, i) => [w, i]).filter(([w]) => availModels(u, w) > 0 && !weaponBlockedReason(findInstance(u.id), w, phaseKey) && !(phaseKey === "shooting" && strict() && advBad(u, w)));
   if (free.length === 1) c.weaponIdx = String(free[0][1]);
   if (c.weaponIdx !== "" && !free.some(([, i]) => String(i) === String(c.weaponIdx))) c.weaponIdx = "";
   const fresh = !usesOf(u.id).length;
@@ -551,6 +565,7 @@ renderPicker = (instances, phaseKey) => {
     btn(fresh ? (phaseKey === "fight" ? "Não ataca" : "Não dispara") : "Terminar unidade", "small", () => endUnit(u))])));
   const off = c.weaponIdx === "" ? offersFor(u, phaseKey) : []; if (off.length) wrap.appendChild(h("div", "row", null, off));
   const why = phaseKey === "shooting" && !M().snap ? noShoot(u) : null;
+  if (why && strict() && fresh) { wrap.appendChild(blocked(u, why, "disparar", () => { state.cycle = emptyCycle(); })); return wrap; }
   if (why) wrap.appendChild(h("div", "notice", why + ". Só dispara se houver uma regra que o permita."));
   if (!free.length) { wrap.appendChild(h("p", "", fresh ? "Esta unidade não tem armas para usar agora." : "Todas as armas desta unidade já foram usadas.")); wrap.appendChild(row(btn("Terminar unidade", "primary", () => endUnit(u)))); return wrap; }
 
@@ -567,22 +582,25 @@ renderPicker = (instances, phaseKey) => {
     const usable = free.map(([, i]) => i), shown = [];
     weapons.forEach((w, i) => {
       if (usable.includes(i)) { shown.push(w); wrap.appendChild(wpnBtn(u, w, i, phaseKey)); return; }
-      const why = phaseKey === "shooting" ? whyBusy(u, w) : null; if (!why) return;
+      const why = phaseKey !== "shooting" ? null : strict() && advBad(u, w) && availModels(u, w) > 0 ? "Avançou: esta arma não tem [ASSAULT]." : whyBusy(u, w); if (!why) return;
       const b = wpnBtn(u, w, i, phaseKey); b.disabled = true; b.querySelector(".kw").textContent = why; wrap.appendChild(b);
     });
     wrap.appendChild(weaponWords(shown));
     return wrap;
   }
+  if (phaseKey === "shooting" && strict() && weapons.some(w => advBad(u, w))) wrap.appendChild(h("p", "sec", "Avançou: só dispara armas [ASSAULT]."));
   const base = weapons[c.weaponIdx];
   wrap.appendChild(wpnBtn(u, base, c.weaponIdx, phaseKey)); // tocar outra vez troca de arma
-  const list = targetsFor(u, base, phaseKey);
+  const busyT = t => phaseKey === "shooting" && !unitIsMV(t) && enemiesOf(t).some(e => String(e.id) !== String(u.id)) && !enemiesOf(t).some(e => String(e.id) === String(u.id));
+  const all = targetsFor(u, base, phaseKey), list = strict() ? all.filter(t => !busyT(t)) : all;
   if (list.length === 1) c.targetId = String(list[0].id);
   if (c.targetId && !list.some(t => String(t.id) === String(c.targetId))) c.targetId = "";
   if (!c.targetId) {
     wrap.appendChild(h("h3", "", "Contra quem?"));
-    wrap.appendChild(tiles(list.map(t => {
-      const busy = phaseKey === "shooting" && enemiesOf(t).some(e => String(e.id) !== String(u.id)) && !enemiesOf(t).some(e => String(e.id) === String(u.id));
-      return tile(t, { done: busy && !unitIsMV(t), tags: busy && !unitIsMV(t) ? [["Não pode ser alvo", "bad"]] : [], pick: () => { c.targetId = String(t.id); c.blastCleaveModels = null; c.cover = null; } });
+    if (!list.length) wrap.appendChild(h("p", "", "Não há alvos possíveis: os inimigos estão em combate com outra unidade."));
+    wrap.appendChild(tiles(list.concat(all.filter(t => !list.includes(t))).map(t => {
+      const busy = busyT(t);
+      return tile(t, { off: busy && strict(), done: busy, tags: busy ? [["Em combate: não pode ser alvo", "bad"]] : [], pick: () => { c.targetId = String(t.id); c.blastCleaveModels = null; c.cover = null; } });
     })));
     return wrap;
   }
@@ -863,6 +881,7 @@ function chargePanel(u) {
   const s = M().sel, pk = ownerOf(u), mod = chargeMod(u);
   const p = panel(uhead(u, btn("Outra unidade", "small quiet", () => { M().sel = null; })));
   const why = s.hero ? null : noCharge(u);
+  if (why && strict()) { p.appendChild(blocked(u, why, "fazer charge", () => { M().sel = null; })); return stack(p); }
   if (why) p.appendChild(h("div", "notice", why + ". Só faz charge se houver uma regra que o permita."));
   if (s.roll == null) {
     p.appendChild(h("div", "dice", "Lança 2 dados e soma"));

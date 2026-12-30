@@ -595,4 +595,31 @@ test("Exércitos médios: dois por fação, um com muitas unidades e outro com a
   ["Space Marines", "Orks", "Tyranids"].forEach(f => { const [a, b] = ["muitas unidades", "peça cara"].map(k => m.find(x => x.faction === f && x.kind === k)); assert(a && b, f); assert(a.units.length > b.units.length, f); });
 });
 
+// Bloquear em vez de só avisar (30/12/2026).
+const fell = (doctrine, level) => { const g = game(w => ({ sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), boyz: add(w, "playerB", "Boyz") })); const { win, ids } = g; if (level) mesa(win).level = level;
+  if (doctrine) mesa(win).doctrine.playerA.active = { name: "Tactical", from: 0 };
+  win.eval("pair(findRealUnit(" + ids.sm + "),findRealUnit(" + ids.boyz + "))"); goto(win, "move"); tap(win, /^Intercessor/); tap(win, /^Retirada ordenada/); return g; };
+const has = (win, re) => [...main(win).querySelectorAll("button")].some(b => !b.disabled && re.test(b.textContent));
+
+test("Quem recuou não dispara nem faz charge: a app bloqueia e deixa corrigir", () => {
+  const { win, ids } = fell(false);
+  goto(win, "shoot"); tap(win, /^Intercessor/); assert(/não pode disparar neste turno/.test(main(win).textContent)); assert(!has(win, /Bolt rifle/));
+  tap(win, /^Está bem$/); goto(win, "charge"); tap(win, /^Intercessor/); assert(/não pode fazer charge/.test(main(win).textContent)); assert(!has(win, /^7$/));
+  tap(win, /^Apagar o movimento$/); assert(has(win, /^7$/), "corrigido"); assertEqual(nc(win, ids.sm), null);
+});
+
+test("Com a Tactical Doctrine recua, dispara e faz charge; no nível 4 só avisa", () => {
+  let win = fell(true).win; goto(win, "shoot"); tap(win, /^Intercessor/); assert(has(win, /Bolt rifle/)); win.__state.cycle = win.emptyCycle(); goto(win, "charge"); tap(win, /^Intercessor/); assert(has(win, /^7$/));
+  win = fell(false, 4).win; goto(win, "shoot"); tap(win, /^Intercessor/); assert(/Só dispara se houver uma regra/.test(main(win).textContent)); assert(has(win, /Bolt rifle/));
+});
+
+test("Depois de avançar só ficam livres as armas [ASSAULT]; um alvo em combate com outra unidade fica bloqueado", () => {
+  const { win, ids } = game(w => ({ sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), v: add(w, "playerA", "Vanguard Veteran Squad with Jump Packs"), boyz: add(w, "playerB", "Boyz"), g: add(w, "playerB", "Gretchin") }));
+  goto(win, "move"); tap(win, /^Intercessor/); tap(win, /^Avança/); tap(win, /^3$/);
+  win.eval("pair(findRealUnit(" + ids.v + "),findRealUnit(" + ids.boyz + "))"); goto(win, "shoot"); tap(win, /^Intercessor/);
+  assert(!has(win, /Bolt rifle - focused/)); assert(/Avançou: só dispara armas/.test(main(win).textContent)); 
+  if (has(win, /Bolt rifle - saturation/) && win.__state.cycle.weaponIdx === "") tap(win, /Bolt rifle - saturation/);
+  assert(!has(win, /^Boyz/), "Boyz em combate com os Vanguard"); assertEqual(win.__state.cycle.targetId, String(ids.g));
+});
+
 run();
