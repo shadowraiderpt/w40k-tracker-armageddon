@@ -511,7 +511,7 @@ test("Preparar: põe-se dentro do Land Raider; Jump Pack não entra, Eradicators
   click(win, /^Pôr dentro do Land Raider/); // Intercessors: 10
   assertEqual(mesa(win).inside[sm], String(lr)); assert(/Leva 10 de 14 lugares/.test(text(win)));
   assertEqual(rides(er), 0, "3 Eradicators são 6 lugares e só há 4"); assertEqual(rides(el), 1);
-  click(win, /^Dentro do Land Raider/); assertEqual(mesa(win).inside[sm], undefined);
+  click(win, /^Sair do Land Raider/); assertEqual(mesa(win).inside[sm], undefined);
 });
 
 test("Dentro do transporte não está na mesa: não é alvo, não dispara; o começo do jogo guarda quem vai lá dentro", () => {
@@ -620,6 +620,15 @@ test("Depois de avançar só ficam livres as armas [ASSAULT]; um alvo em combate
   assert(!has(win, /Bolt rifle - focused/)); assert(/Avançou: só dispara armas/.test(main(win).textContent)); 
   if (has(win, /Bolt rifle - saturation/) && win.__state.cycle.weaponIdx === "") tap(win, /Bolt rifle - saturation/);
   assert(!has(win, /^Boyz/), "Boyz em combate com os Vanguard"); assertEqual(win.__state.cycle.targetId, String(ids.g));
+});
+
+test("Preparar o jogo: sair do transporte não apaga a unidade, e apagar do exército pede confirmação", () => {
+  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), sm: add(w, "playerA", "Intercessor Squad", { count: 5 }), boyz: add(w, "playerB", "Boyz") }));
+  mesa(win).started = false; win.eval("board(findRealUnit(" + ids.sm + "),findRealUnit(" + ids.lr + "))"); win.render();
+  const n = () => win.__state.setup.playerA.units.length, all = re => [...win.document.querySelectorAll("button")].filter(b => re.test(b.textContent));
+  assertEqual(all(/^Tirar$/).length, 0); all(/^Sair do Land Raider/)[0].click();
+  assertEqual(n(), 2); assertEqual(mesa(win).inside[ids.sm], undefined); assertEqual(win.eval("onTable('playerA').length"), 2);
+  all(/^Apagar do exército$/)[1].click(); assertEqual(n(), 2, "um toque não apaga"); all(/^Apagar mesmo/)[0].click(); assertEqual(n(), 1);
 });
 
 run();
