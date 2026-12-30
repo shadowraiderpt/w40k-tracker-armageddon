@@ -126,6 +126,7 @@ const RAW_UNITS = {
       "damaged":{"maxWounds":6,"hitPenalty":1},
       "deadlyDemise":"D6",
       "devWithin12":"Wrath of the Machine Spirit",
+      "transport":{"capacity":14,"double":["GRAVIS","TERMINATOR"],"ramp":true},
       "ranged_weapons":[
         {"name":"Flamestorm cannon - esquerdo","keywords":["BLAST 2","TORRENT"],"range":"12\"","A":4,"BS":"N/A","S":6,"AP":-2,"D":2},
         {"name":"Flamestorm cannon - direito","keywords":["BLAST 2","TORRENT"],"range":"12\"","A":4,"BS":"N/A","S":6,"AP":-2,"D":2},
@@ -254,6 +255,7 @@ const RAW_UNITS = {
       ]},
     {"name":"Gretchin","points":45,"source":"Wahapedia 11ª (dez. 2026) + registo oficial v1.7","verifiedAt":"2026-12-28","pointsSource":"MFM v1.7, consultado 2026-12-28","pointsBySize":{"10":45,"20":90},"keywords":["INFANTRY","GROTS"],"stats":{"M":"6\"","T":2,"SV":"6+","W":1,"LD":"8+","OC":1},
       "abilities":["Thievin' Scavengers: no fim da tua Movement phase, se a unidade controla um objetivo, esse objetivo fica secured"],
+      "halfSeat":true,
       "ranged_weapons":[{"name":"Grot Blasta","keywords":["CLOSE-QUARTERS"],"range":"12\"","A":1,"BS":"4+","S":3,"AP":0,"D":1}],
       "melee_weapons":[{"name":"Scavenged Shivs","range":"Melee","A":1,"WS":"5+","S":2,"AP":0,"D":1}],
       "defaultCount":10},
@@ -307,6 +309,7 @@ const RAW_UNITS = {
       "abilities":["Core: Deadly Demise D3, Firing Deck 12",
         "Transporte: leva até 12 modelos ORKS INFANTRY. Os de MEGA ARMOUR contam por 2; não leva JUMP PACK nem o Ghazghkull",
         "Pilin' Out: na Movement phase do adversário, quando uma unidade inimiga acaba um move a 8\" deste modelo, quem vai lá dentro pode sair (rapid disembark, até 3\")"],
+      "transport":{"capacity":12,"double":["MEGA ARMOUR"],"deck":true,"pilin":true},
       "deadlyDemise":"D3",
       "ranged_weapons":[
         {"name":"Dual Big Shoota","profileOf":"Arma do Trukk","keywords":["LETHAL HITS","RAPID FIRE 4"],"lethalHitsExceptTargets":["MONSTER","VEHICLE"],"range":"36\"","A":6,"BS":"5+","S":5,"AP":0,"D":1},

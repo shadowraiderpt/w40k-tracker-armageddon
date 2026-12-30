@@ -12,6 +12,7 @@ function armies() {
   facs.forEach((list, i) => list.forEach(d => { const ds = f(d.name); if ((ds.support_for || []).length && !(ds.leader_for || []).length) return;
     const l = win.leadersFor(ds).filter(x => win.remainingCount(x) > 0), s = win.supportersFor(ds).filter(x => win.remainingCount(x) > 0);
     win.addUnitToPlayer(i ? "playerB" : "playerA", ds, { leaderDs: rnd() < 0.7 ? pick(l) : null, supportDs: rnd() < 0.7 ? pick(s) : null }); }));
+  ["playerA", "playerB"].forEach(pk => st.setup[pk].units.forEach(u => { if (rnd() < 0.6) win.eval("(u=>{const r=ridesFor(u);if(r.length)board(u,r[0]);})(findRealUnit(" + JSON.stringify(u.id) + "))"); }));
   ["playerA", "playerB"].forEach(pk => { const us = st.setup[pk].units; if (us.length && rnd() < 0.6) st.game.mesa.reserves[pick(us).id] = true; st.game.mesa.warlord[pk] = String(us[0].id); });
 }
 armies(); win.render();

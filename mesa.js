@@ -8,7 +8,7 @@
 function freshMesa() {
   return {
     started: false, step: "cmd-start", entered: {}, notes: [], queue: [], sel: null,
-    moves: {}, charges: {}, actions: {}, tested: {}, pairs: [], reserves: {}, deep: {}, warlord: {},
+    moves: {}, charges: {}, actions: {}, tested: {}, pairs: [], inside: {}, boarded: {}, out: {}, reserves: {}, deep: {}, warlord: {},
     uses: {}, strat: {}, stratUnits: {}, bravery: {}, doctrine: { playerA: { used: [], active: null }, playerB: { used: [], active: null } },
     shadow: {}, healed: {}, psy: {}, daily: {}, epic: {}, fight: null, snap: null,
     level: 1, cards: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
@@ -47,7 +47,10 @@ const real = id => findRealUnit(id);
 const ownerOf = u => ownerKeyOf(u);
 const alive = u => !!u && totalLive(u) > 0;
 const inReserve = u => !!M().reserves[u.id];
-const onTable = pk => unitsOf(pk).filter(u => alive(u) && !inReserve(u));
+// Transportes (18): M().inside diz em que transporte vai cada unidade. Lá dentro não está na mesa.
+const inside = u => { const t = u && M().inside[u.id]; return t ? real(t) : null; };
+const offTable = u => inReserve(u) || !!inside(u);
+const onTable = pk => unitsOf(pk).filter(u => alive(u) && !offTable(u));
 const allOnTable = () => onTable("playerA").concat(onTable("playerB"));
 const short = n => n.replace(/ with .*$/, "");
 const mainDs = u => u.datasheetNames[u.datasheetNames.length - 1];
@@ -64,7 +67,7 @@ const hasDs = (u, name) => alive(u) && !!datasheetLiveInUnit(u, name);
 const unitWith = (pk, name) => onTable(pk).find(u => hasDs(u, name));
 const facOf = pk => playerFactionLabel(state.setup[pk]);
 const facColor = pk => FAC_COLOR[facOf(pk)] || "#8a1518";
-const moveOf = u => (M().moves[T()] || {})[u.id] || null;
+const moveOf = u => (M().moves[T()] || {})[(inside(u) || u).id] || null; // lá dentro conta o move do transporte
 const chargeOf = u => (M().charges[T()] || {})[u.id] || null;
 const charged = u => { const c = chargeOf(u); return !!(c && c.ok); };
 const acted = u => (state.game.actedByPhaseInstance[phaseInstanceKey()] || []).includes(String(u.id));
@@ -74,11 +77,35 @@ function pair(a, b) {
   const x = String(a.id), y = String(b.id);
   if (!M().pairs.some(p => p.includes(x) && p.includes(y))) M().pairs.push([x, y]);
 }
+const transportOf = u => { const n = u.datasheetNames.find(x => (findDatasheet(library, x) || {}).transport); return n ? findDatasheet(library, n).transport : null; };
+const riders = t => unitsOf(ownerOf(t)).filter(u => alive(u) && String(M().inside[u.id]) === String(t.id));
+const seats = (u, cap) => u.groups.reduce((s, g) => s + ((findDatasheet(library, g.datasheetName) || {}).halfSeat ? Math.ceil(g.liveCount / 2) : g.liveCount * (cap.double.some(k => datasheetHasUnitKeyword(g.datasheetName, k)) ? 2 : 1)), 0);
+const seatsUsed = t => riders(t).reduce((s, u) => s + seats(u, transportOf(t)), 0);
+// Transportes do mesmo jogador onde esta unidade pode ir (tipo certo e lugares para todos).
+function ridesFor(u) {
+  if (inside(u) || !u.groups.every(g => datasheetHasUnitKeyword(g.datasheetName, "INFANTRY") && !datasheetHasUnitKeyword(g.datasheetName, "JUMP PACK"))) return [];
+  return unitsOf(ownerOf(u)).filter(t => alive(t) && transportOf(t) && seatsUsed(t) + seats(u, transportOf(t)) <= transportOf(t).capacity);
+}
+function board(u, t) { unpair(u); delete M().reserves[u.id]; M().inside[u.id] = String(t.id); }
+// Sair: charge diz se ainda pode declarar charge neste turno; null = saída tática (ainda vai mover).
+function getOut(u, charge) {
+  delete M().inside[u.id]; M().out[u.id] = T();
+  if (charge !== null) (M().moves[T()] = M().moves[T()] || {})[u.id] = { k: "out", charge };
+}
+const outNow = u => M().out[u.id] === T();
 function unpair(u) { M().pairs = M().pairs.filter(p => !p.includes(String(u.id))); }
 // Limpa pares de unidades mortas ou em reserva e passa ao motor quem está engaged.
 function tidy() {
   if (!M()) state.game.mesa = freshMesa();
-  M().pairs = M().pairs.filter(p => p.every(id => { const u = real(id); return alive(u) && !inReserve(u); }));
+  M().pairs = M().pairs.filter(p => p.every(id => { const u = real(id); return alive(u) && !offTable(u); }));
+  // Transporte destruído (18.05): quem ia lá dentro sai de emergência. Se morreu na reserva, morrem com ele.
+  unitsOf("playerA").concat(unitsOf("playerB")).filter(u => M().inside[u.id]).forEach(u => {
+    const t = real(M().inside[u.id]);
+    if (alive(t)) return;
+    if (!t || !alive(u) || !M().started) { delete M().inside[u.id]; return; }
+    getOut(u, false); u.battleshocked = true;
+    ask({ kind: "hazard", id: u.id, title: "Saída de emergência", why: uname(t) + " foi destruído. Quem ia lá dentro sai agora, a 6\" dele, e fica battle-shocked. Quem não couber morre." });
+  });
   ["playerA", "playerB"].forEach(pk => unitsOf(pk).forEach(u => { const e = enemiesOf(u)[0]; u.engagedWithUnitId = e ? e.id : null; }));
 }
 
@@ -114,6 +141,7 @@ function noCharge(u) {
   if (u.noChargeKey === state.game.round + "-" + act()) return "Moveu depois de disparar";
   if (mv && mv.k === "fall" && doctrineOf(u) !== "Tactical") return "Recuou";
   if (mv && mv.k === "advance" && doctrineOf(u) !== "Assault" && !isRiledUp(u)) return "Avançou";
+  if (mv && mv.k === "out" && !mv.charge) return "Saiu do transporte";
   return null;
 }
 
@@ -155,7 +183,7 @@ function useStrat(pk, name, cost, u) {
   M().notes.push(name + ": " + pname(pk) + " gastou " + cost + " CP" + (u ? " (" + uname(u) + ")." : "."));
 }
 const heroicCost = u => hasDs(u, "Von Ryan's Leapers") ? 0 : 1;
-const canHero = u => learned("Heroic Intervention") && alive(u) && !inReserve(u) && !engaged(u) && !u.battleshocked
+const canHero = u => learned("Heroic Intervention") && alive(u) && !offTable(u) && !engaged(u) && !u.battleshocked && !(moveOf(u) && moveOf(u).k === "out" && !moveOf(u).charge)
   && (!targetHasUnitKeyword(u, "VEHICLE") || targetHasUnitKeyword(u, "CHARACTER") || targetHasUnitKeyword(u, "WALKER"))
   && (hasDs(u, "Von Ryan's Leapers") || (canTarget(u) && canStrat(ownerOf(u), "Heroic Intervention", 1)));
 
@@ -180,8 +208,10 @@ function tagsFor(u) {
   const t = [], mv = moveOf(u), mine = ownerOf(u) === act();
   if (u.battleshocked) t.push(["Battle-shocked", "bad"]);
   if (inReserve(u)) t.push(["Reserva", ""]);
+  if (inside(u)) t.push(["Dentro do " + uname(inside(u)), "good"]);
+  else if (transportOf(u) && riders(u).length) t.push(["Leva " + seatsUsed(u) + " de " + transportOf(u).capacity, ""]);
   if (engaged(u)) t.push(["Engaged", "warn"]);
-  if (mine && mv) t.push([{ still: "Parada", normal: "Moveu", advance: "Avançou", fall: "Recuou", ingress: "Entrou agora", jump: "Da Jump" }[mv.k], mv.k === "advance" || mv.k === "fall" ? "warn" : ""]);
+  if (mine && mv && !inside(u)) t.push([{ out: "Saiu agora", still: "Parada", normal: "Moveu", advance: "Avançou", fall: "Recuou", ingress: "Entrou agora", jump: "Da Jump" }[mv.k], mv.k === "advance" || mv.k === "fall" ? "warn" : ""]);
   if (charged(u)) t.push(["Fez charge", "good"]);
   if ((M().actions[T()] || {})[u.id]) t.push(["Em ação", ""]);
   if (isRiledUp(u)) t.push(["Riled up", "good"]);
@@ -361,7 +391,7 @@ function queueView() {
   if (p.kind === "psy") { const a = PSY[p.ab]; const go = bad => { nextAsk(); M().psy[psyKey(u)] = true; if (bad) u.battleshocked = true; a.run(u); };
     return stack(h("h1", "", a.name), panel(uhead(u), h("p", "", a.text), h("div", "dice", "Lança 1 dado"), row(btn("Saiu 1: battle-shocked", "primary", () => go(true)), btn("Saiu 2 ou mais", "gold-b", () => go(false)))), row(cancel)); }
   if (p.kind === "hazard") { const n = totalLive(u), per = hazardousAllMV(u) ? 3 : 1;
-    return stack(h("h1", "", "Fuga desesperada"), panel(uhead(u), h("div", "dice", "Lança " + n + (n === 1 ? " dado" : " dados")), h("p", "", "Quantos deram 1 ou 2? Cada um é " + per + " mortal wound" + (per > 1 ? "s." : ".")),
+    return stack(h("h1", "", p.title || "Fuga desesperada"), panel(uhead(u), p.why ? h("p", "", p.why) : null, h("div", "dice", "Lança " + n + (n === 1 ? " dado" : " dados")), h("p", "", "Quantos deram 1 ou 2? Cada um é " + per + " mortal wound" + (per > 1 ? "s." : ".")),
       numPad(0, n, k => { nextAsk(); applyMW(u, k * per); if (alive(u) && !u.battleshocked) ask({ kind: "shock", id: u.id, why: "Fuga desesperada sem estar battle-shocked: testa agora." }); }))); }
   const fnp = feelNoPainFor(u);
   return stack(h("h1", "", "Mortal wounds"), panel(uhead(u), h("div", "dice", p.title), fnp ? h("p", "gold", "Tem Feel No Pain " + thresholdText(fnp.value) + ": rola antes e conta só as que passaram.") : null, numPad(0, p.max, k => { nextAsk(); applyMW(u, k); })));
@@ -457,6 +487,7 @@ renderStratagemsCard = nothing; renderFightSequenceCard = nothing; renderOnceAbi
 function endUnit(u) { markUnitActedThisPhase(u.id); state.cycle = emptyCycle(); }
 function offersFor(u, phaseKey) {
   const pk = ownerOf(u), out = [];
+  if (inside(u)) return out;
   if (phaseKey === "shooting" && !M().snap) {
     if (learned("Explosives") && targetHasUnitKeyword(u, "EXPLOSIVES") && !engaged(u) && !(moveOf(u) && ["advance", "fall"].includes(moveOf(u).k)) && canTarget(u))
       out.push(btn("Explosives (1 CP)", "small", () => pickAsk("explosives", "Que inimigo a 8\" e visível?", onTable(OTHER[pk]).filter(e => !engaged(e)), { from: u.id, pk }), !canStrat(pk, "Explosives", 1)));
@@ -599,7 +630,7 @@ function startAttack(u, t, w, phaseKey, cover) {
   if (phaseKey === "shooting") {
     if (!c.snap) c.bsAdjust = (cover ? -1 : 0) + (o.plunge ? 1 : 0);
     if (!c.snap && unitIsMV(t) && engaged(t) && !enemiesOf(t).some(e => String(e.id) === String(u.id))) c.hitAdjust = -1;
-    c.heavyStationary = c.snap || engaged(u) || (mv && ["advance", "fall", "ingress"].includes(mv.k)) ? false : (!mv || mv.k === "still") ? true : null;
+    c.heavyStationary = c.snap || engaged(u) || outNow(u) || (mv && ["advance", "fall", "ingress"].includes(mv.k)) ? false : (!mv || mv.k === "still") ? true : null;
   } else c.chargedThisTurn = charged(u);
   c.nodeLashWound = !!t.battleshocked;
 }
@@ -710,7 +741,7 @@ const attackView = phaseKey => dress(renderAttackCycle(phaseKey), phaseKey);
 // ---------------------------------------------------------------------------
 // Fight phase: quem luta a seguir (12.04) e o contra-ataque.
 // ---------------------------------------------------------------------------
-const canFight = u => alive(u) && !inReserve(u) && !acted(u) && (engaged(u) || charged(u) || M().fight.start.includes(String(u.id)));
+const canFight = u => alive(u) && !offTable(u) && !acted(u) && (engaged(u) || charged(u) || M().fight.start.includes(String(u.id)));
 const fightsFirst = u => charged(u) || u.datasheetNames.some(n => (findDatasheet(library, n) || {}).fightsFirst && datasheetLiveInUnit(u, n));
 function nextFight() {
   const f = M().fight;
@@ -768,14 +799,36 @@ function setMove(u, k, o) {
   if (k === "fall") unpair(u);
   M().sel = null;
 }
+// Sair do transporte (18.04 e 18.06): o que se pode fazer depende do que o transporte já fez neste turno.
+function exitPanel(u, back) {
+  const t = inside(u), cap = transportOf(t), mv = moveOf(t), k = mv ? mv.k : "still", n = uname(t);
+  const p = panel(uhead(u, back)), say = x => p.appendChild(h("p", "", x));
+  const out = (label, charge, more) => btn(label, "gold-b", () => { getOut(u, charge); M().sel = charge === null ? { kind: "move", id: String(u.id) } : null; if (more) more(); });
+  if (inReserve(t)) say(n + " ainda está na reserva.");
+  else if (M().boarded[u.id] === T()) say("Entrou neste turno: só pode sair no próximo.");
+  else if (k === "advance" || k === "fall") say(n + (k === "advance" ? " avançou" : " recuou") + " neste turno: ninguém pode sair.");
+  else if (k === "normal" && cap.ramp) { say("Assault Ramp: põe a unidade toda a 3\" do " + n + ". Já não anda mais, mas pode disparar e fazer charge."); p.appendChild(row(out("Sai agora", true))); }
+  else if (k !== "still") { say(n + " já se mexeu: põe a unidade toda a 3\" dele. Já não anda mais nem faz charge neste turno, mas pode disparar."); p.appendChild(row(out("Sai agora", false))); }
+  else {
+    say(n + " ainda não se mexeu: põe a unidade toda a 3\" dele, longe dos inimigos. Depois anda ou avança normalmente, e pode fazer charge.");
+    p.appendChild(row(out("Sai e depois move", null)));
+    if (cap.ramp) p.appendChild(h("p", "sec", "Também podes mexer primeiro o " + n + ": saem no fim do move e ainda podem fazer charge."));
+    const f = h("details", "", null, [h("summary", "", "Não cabem a 3\"?"), h("p", "", "Põe-na a 6\", mesmo encostada a um inimigo que esteja a combater o " + n + ". Fica battle-shocked, não faz charge, e lanças 1 dado por modelo."),
+      row(btn("Sai a 6\"", "", () => { getOut(u, false); u.battleshocked = true; M().sel = null; ask({ kind: "hazard", id: u.id, title: "Saída em combate" }); }))]);
+    p.appendChild(f);
+  }
+  return p;
+}
 function moveView() {
   const pk = act(), list = onTable(pk), s = M().sel && M().sel.kind === "move" ? real(M().sel.id) : null;
   if (!s) {
     const left = list.filter(u => !moveOf(u));
     return stack(h("p", "", left.length ? "Toca numa unidade e diz o que ela fez." : "Todas as unidades estão marcadas."),
       tiles(left.concat(list.filter(u => moveOf(u))).map(u => tile(u, { done: !!moveOf(u), meta: moveInches(u) + "\"", pick: () => { M().sel = { kind: "move", id: String(u.id) }; } }))),
+      ...list.filter(t => riders(t).length).map(t => stack(h("h3", "", "Dentro do " + uname(t)), tiles(riders(t).map(u => tile(u, { meta: "toca para sair", pick: () => { M().sel = { kind: "move", id: String(u.id) }; } }))))),
       left.length > 1 ? row(btn("As restantes ficam paradas", "quiet", () => left.forEach(u => setMove(u, "still")))) : null);
   }
+  if (inside(s)) return stack(exitPanel(s, btn("Outra unidade", "small quiet", () => { M().sel = null; })));
   const m = moveInches(s), p = panel(uhead(s, btn("Outra unidade", "small quiet", () => { M().sel = null; })));
   if (M().sel.adv) {
     p.appendChild(h("div", "dice", "Lança 1 dado para avançar"));
@@ -792,6 +845,10 @@ function moveView() {
     p.appendChild(row(btn("Fica", "", () => setMove(s, "still")), btn("Retirada ordenada, " + m + "\"", "", () => setMove(s, "fall", { mode: "ordered" }), s.battleshocked), btn("Fuga desesperada", "", () => { setMove(s, "fall", { mode: "desperate" }); ask({ kind: "hazard", id: s.id }); })));
     p.appendChild(h("p", "sec", (s.battleshocked ? "Battle-shocked: só pode fazer fuga desesperada. " : "") + (doctrineOf(s) === "Tactical" ? "Tactical Doctrine: depois de recuar ainda dispara e faz charge." : "Depois de recuar não dispara, não faz charge nem ações.")));
   } else p.appendChild(h("div", "row even", null, [btn("Parada", "", () => setMove(s, "still")), btn("Move " + m + "\"", "", () => setMove(s, "normal")), btn("Avança " + m + "\" + D6", "", () => { M().sel.adv = true; })]));
+  const mvd = moveOf(s), cars = engaged(s) || outNow(s) || (mvd && !["still", "normal", "advance", "fall"].includes(mvd.k)) ? [] : ridesFor(s).filter(t => !inReserve(t));
+  if (cars.length) p.appendChild(stack(h("p", "sec", "Se acabar o move com todos os modelos a 3\" do transporte, pode entrar. Se avançar, marca primeiro o avanço."),
+    h("div", "row", null, cars.map(t => btn("Move e entra no " + uname(t) + " (" + (transportOf(t).capacity - seatsUsed(t)) + " lugares livres)", "", () => { if (!mvd || mvd.k === "still") setMove(s, "normal"); M().sel = null; board(s, t); M().boarded[s.id] = T(); })))));
+  if (transportOf(s) && riders(s).length) p.appendChild(h("p", "gold", "Leva lá dentro: " + riders(s).map(uname).join(", ") + ". Se avançar ou recuar, ninguém pode sair neste turno."));
   const last = moveOf(s); if (last && last.roll) p.appendChild(h("p", "gold", "Avançou " + (m + last.roll) + "\" (" + m + " + " + last.roll + ")."));
   const ab = [];
   if (hasDs(s, "Librarian")) ab.push(psyBtn(s, "dome"));
@@ -844,6 +901,9 @@ function stratOffer(pk, name, text, list, title, actName, extra) {
   return panel(row(h("h2", "", name), h("span", "sec", pname(pk) + ", " + s.cost + " CP")), h("p", "", text || s.effect),
     row(btn("Usar", "gold-b", () => pickAsk(actName, title, list, extra), !list.length || !canStrat(pk, name, s.cost))));
 }
+const pilers = () => onTable(opp()).filter(t => (transportOf(t) || {}).pilin).flatMap(riders);
+// Firing Deck: quem vai lá dentro dispara com o transporte, uma arma por modelo.
+const deckers = pk => onTable(pk).filter(t => (transportOf(t) || {}).deck).flatMap(riders);
 const overwatchers = () => onTable(opp()).filter(u => !engaged(u) && canTarget(u) && weaponsForPhase(u, "shooting").length);
 const ingressers = () => !learned("Rapid Ingress") ? [] : unitsOf(opp()).filter(u => alive(u) && inReserve(u) && !u.battleshocked);
 const smokers = () => onTable(opp()).filter(u => targetHasUnitKeyword(u, "SMOKE") && canTarget(u));
@@ -928,11 +988,12 @@ const STEPS = [
       const list = unitsOf(act()).filter(u => alive(u) && inReserve(u));
       return stack(state.game.round === 3 ? h("div", "notice", "Última oportunidade: no fim desta ronda, as que ficarem na reserva são destruídas.") : null,
         h("p", "", list.length ? "Toca nas unidades que entram agora." : "Não há mais nada na reserva."),
-        tiles(list.map(u => tile(u, { meta: deepStrike(u) ? "Deep Strike" : "pela borda", pick: () => { delete M().reserves[u.id]; delete M().deep[u.id]; setMove(u, "ingress"); } }))));
+        tiles(list.map(u => tile(u, { meta: deepStrike(u) ? "Deep Strike" : "pela borda", pick: () => { delete M().reserves[u.id]; delete M().deep[u.id]; setMove(u, "ingress"); } }))),
+        ...onTable(act()).filter(t => moveOf(t) && moveOf(t).k === "ingress").flatMap(riders).map(u => exitPanel(u)));
     } },
   { id: "move-end", phase: "movement", title: "Objetivos", skip: () => !remindersFor("move-end").length, view: () => stack(...remindersFor("move-end").map(t => panel(h("p", "", t)))), noRemind: true },
   { id: "move-react", phase: "movement", side: "o", title: "O adversário responde ao movimento",
-    skip: () => !(state.setup[opp()].cp >= 1 && (overwatchers().length || (state.game.round > 1 && ingressers().length))) && !unitWith(opp(), "Termagants"),
+    skip: () => !(state.setup[opp()].cp >= 1 && (overwatchers().length || (state.game.round > 1 && ingressers().length))) && !unitWith(opp(), "Termagants") && !pilers().length,
     view: () => {
       if (M().snap) return attackView("shooting");
       const pk = opp(), out = stack();
@@ -940,6 +1001,7 @@ const STEPS = [
       if (state.game.round > 1 && ingressers().length && !stratUsed(pk, "Rapid Ingress") && state.setup[pk].cp >= 1) out.appendChild(stratOffer(pk, "Rapid Ingress", null, ingressers(), "Quem entra agora?", "ingress"));
       const tg = unitWith(pk, "Termagants");
       if (tg && !engaged(tg)) out.appendChild(panel(h("h2", "", "Skulking Horrors"), h("p", "", "Se um inimigo acabou um movimento a 8\" dos Termagants, eles podem mover até D6\".")));
+      pilers().forEach(u => out.appendChild(panel(h("h2", "", "Pilin' Out"), h("p", "", "Se um inimigo acabou um movimento a 8\" do " + uname(inside(u)) + ", " + uname(u) + " pode sair, toda a 3\" dele."), row(btn("Sai agora", "gold-b", () => getOut(u, false))))));
       if (!out.children.length) out.appendChild(h("p", "", "Não há mais respostas."));
       return out;
     } },
@@ -947,11 +1009,12 @@ const STEPS = [
     skip: () => !smokers().length || !canStrat(opp(), "Smokescreen", 1),
     view: () => smokers().length && canStrat(opp(), "Smokescreen", 1) ? stratOffer(opp(), "Smokescreen", null, smokers(), "Quem se cobre com fumo?", "smoke") : stack(h("p", "", "Feito.")) },
   { id: "shoot", phase: "shooting", title: "Disparar",
-    pending: () => { const n = onTable(act()).filter(u => !acted(u) && !noShoot(u)); return n.length ? ["Ainda não dispararam: " + n.map(uname).join(", ") + "."] : []; },
+    pending: () => { const n = onTable(act()).concat(deckers(act())).filter(u => !acted(u) && !noShoot(u)); return n.length ? ["Ainda não dispararam: " + n.map(uname).join(", ") + "."] : []; },
     view: () => {
       if (state.cycle.attackerId) return attackView("shooting");
-      const list = onTable(act()), ok = u => !acted(u) && !noShoot(u);
+      const deck = deckers(act()), list = onTable(act()).concat(deck), ok = u => !acted(u) && !noShoot(u);
       return stack(h("p", "", list.some(ok) ? "Que unidade dispara?" : "Já não há quem possa disparar."),
+        deck.length ? h("p", "sec", "Firing Deck: quem vai dentro do transporte dispara na vez dele, uma arma por modelo. Mede a partir do transporte. As abilities dessas unidades não contam.") : null,
         tiles(list.slice().sort((a, b) => ok(b) - ok(a)).map(u => tile(u, { done: !ok(u), tags: acted(u) ? [["Já disparou", ""]] : noShoot(u) ? [[noShoot(u), ""]] : [], pick: () => {
           if (acted(u)) { const a = actedSetForCurrentPhase(); a.splice(a.indexOf(String(u.id)), 1); }
           state.cycle = emptyCycle(); state.cycle.attackerId = String(u.id); } }))));
@@ -984,7 +1047,7 @@ const STEPS = [
     } },
   { id: "turn-end", phase: "fight", side: "x", title: "Fim do turno",
     pending: () => primaryPending().concat(lostReserves().map(u => uname(u) + " ficou na reserva até ao fim da ronda 3: é destruída.")),
-    leave: () => lostReserves().forEach(u => { u.groups.forEach(g => { g.liveCount = 0; }); delete M().reserves[u.id]; }),
+    leave: () => lostReserves().flatMap(u => [u].concat(riders(u))).forEach(u => { delete M().inside[u.id]; u.groups.forEach(g => { g.liveCount = 0; }); delete M().reserves[u.id]; }),
     view: () => stack(primaryPanel(), cardsScoring(act()), cardsScoring(opp()), fixVp()) },
 ];
 const shockList = () => onTable(act()).filter(u => needsBattleshockTest(u) && !(M().tested[T()] || {})[u.id]);
@@ -1053,7 +1116,7 @@ function armyMissing(a, pk) {
   return Object.keys(need).filter(n => used(n) + need[n] > BOX_LIMITS[n]);
 }
 function loadArmy(a, pk) {
-  unitsOf(pk).forEach(u => { delete M().reserves[u.id]; });
+  unitsOf(pk).forEach(u => { delete M().reserves[u.id]; delete M().inside[u.id]; });
   state.setup[pk].units = [];
   const ds = n => n ? findDatasheet(library, n) : null;
   a.units.forEach(([n, count, leader, support]) => addUnitToPlayer(pk, ds(n), { leaderDs: ds(leader), supportDs: ds(support), count: squadSizing(ds(n)).adjustable ? count : null }));
@@ -1097,7 +1160,8 @@ const OVERLAYS = {
       ...u.groups.map(g => panel(row(h("h3", "", short(g.label)), h("span", "sec", ["M", "T", "SV", "InvSV", "W", "LD", "OC"].filter(k => g.stats[k] != null).map(k => k + " " + g.stats[k]).join("  "))),
         h("div", "adj", null, [h("span", "", "Modelos vivos"), h("div", "ctl", null, [btn("−", "", () => fix(g, "liveCount", -1, 0, g.initialCount)), h("b", "", g.liveCount + "/" + g.initialCount), btn("+", "", () => { if (g.liveCount === 0) g.woundsRemainingOnCurrent = g.stats.W; fix(g, "liveCount", 1, 0, g.initialCount); })])]),
         g.stats.W > 1 ? h("div", "adj", null, [h("span", "", "Wounds do modelo ferido"), h("div", "ctl", null, [btn("−", "", () => fix(g, "woundsRemainingOnCurrent", -1, 1, g.stats.W)), h("b", "", g.woundsRemainingOnCurrent + "/" + g.stats.W), btn("+", "", () => fix(g, "woundsRemainingOnCurrent", 1, 1, g.stats.W))])]) : null)),
-      row(btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), btn(inReserve(u) ? "Está na mesa" : "Está na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
+      row(btn(u.battleshocked ? "Tirar battle-shocked" : "Marcar battle-shocked", "small", () => { u.battleshocked = !u.battleshocked; }), inside(u) ? btn("Já saiu do " + uname(inside(u)), "small", () => { delete M().inside[u.id]; }) : null, ...ridesFor(u).map(t => btn("Está dentro do " + uname(t), "small", () => board(u, t))),
+        inside(u) ? null : btn(inReserve(u) ? "Está na mesa" : "Está na reserva", "small", () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
         moveOf(u) ? btn("Apagar o movimento", "small", () => { delete M().moves[T()][u.id]; }) : null, chargeOf(u) ? btn("Apagar o charge", "small", () => { delete M().charges[T()][u.id]; }) : null),
       h("h3", "", "Abilities"), h("ul", "", null, [].concat(...names.map(n => (findDatasheet(library, n).abilities || []).map(a => h("li", "", (names.length > 1 ? short(n) + ". " : "") + a))))), h("div", "scrollx", null, [wt]), weaponWords(["shooting", "fight"].flatMap(ph => weaponsForPhase(findInstance(u.id), ph)))];
   },
@@ -1151,9 +1215,10 @@ function setupView() {
     return h("div", "stack", null, [inp, row(h("h2", "", playerTotalPoints(p) + " pontos"), h("span", "sec", p.units.length ? facOf(pk) : "")),
       ...p.units.map(u => {
         const isChar = targetHasUnitKeyword(u, "CHARACTER"), wl = String(M().warlord[pk]) === String(u.id);
-        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), h("p", "gold", sizeText(u)), row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
-          btn(inReserve(u) ? "Na reserva" : "Pôr na reserva", "small" + (inReserve(u) ? " on" : ""), () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
-          btn("Tirar", "small quiet", () => { p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));
+        return panel(uhead(u, h("span", "sec", unitPointsFor(p, u).points + " pts")), h("p", "gold", sizeText(u)), transportOf(u) ? h("p", "", riders(u).length ? "Leva " + seatsUsed(u) + " de " + transportOf(u).capacity + " lugares: " + riders(u).map(uname).join(", ") + "." : "Vazio, com " + transportOf(u).capacity + " lugares." + (targetHasUnitKeyword(u, "DEDICATED TRANSPORT") ? " Tem de começar com alguém lá dentro: vazio, é destruído." : "")) : null, row(isChar ? btn(wl ? "É o Warlord" + cpText(u) : "Escolher como Warlord" + cpText(u), "small" + (wl ? " on" : ""), () => { M().warlord[pk] = wl ? null : String(u.id); }) : null,
+          inside(u) ? btn("Dentro do " + uname(inside(u)), "small on", () => { delete M().inside[u.id]; }) : null, ...ridesFor(u).map(t => btn("Pôr dentro do " + uname(t), "small", () => board(u, t))),
+          inside(u) ? null : btn(inReserve(u) ? "Na reserva" : "Pôr na reserva", "small" + (inReserve(u) ? " on" : ""), () => { if (inReserve(u)) delete M().reserves[u.id]; else M().reserves[u.id] = true; }),
+          btn("Tirar", "small quiet", () => { riders(u).concat([u]).forEach(x => { delete M().inside[x.id]; }); p.units = p.units.filter(x => x !== u); delete M().reserves[u.id]; if (wl) M().warlord[pk] = null; })));
       }), h("div", "row even", null, [btn("Exército pronto", p.units.length ? "" : "gold-b", () => { ui.over = { kind: "ready", pk }; }), btn("Adicionar unidade", "", () => { ui.over = { kind: "add", pk }; })])]);
   };
   const ready = ["playerA", "playerB"].every(pk => unitsOf(pk).length);
@@ -1163,7 +1228,7 @@ function setupView() {
 function startGame(first) {
   const old = M();
   startNewGame();
-  state.game.mesa = Object.assign(freshMesa(), { started: true, reserves: old.reserves, warlord: old.warlord, level: old.level });
+  state.game.mesa = Object.assign(freshMesa(), { started: true, reserves: old.reserves, inside: old.inside, warlord: old.warlord, level: old.level });
   state.game.firstPlayerKey = first; state.game.activePlayerKey = first;
   goTo(STEPS[0]);
 }

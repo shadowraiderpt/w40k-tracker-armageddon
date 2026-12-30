@@ -495,4 +495,90 @@ test("Eliminators: Optics ignora a cobertura na unidade toda; cada modelo dispar
   assertEqual(win.eval("covered(findRealUnit(" + ids.e + "), {keywords:['IGNORES COVER']})"), true);
 });
 
+// Transportes: Land Raider e Trukk (30/12/2026).
+const f = (win, id) => win.findRealUnit(id);
+const put = (win, a, t) => { win.__state.game.mesa.inside[a] = String(t); };
+const nc = (win, id) => win.eval("noCharge(findRealUnit(" + id + "))");
+const onT = (win, pk) => win.eval("onTable('" + pk + "').map(u=>u.id).join()").split(",");
+const lrGame = extra => game(w => { const ids = { lr: add(w, "playerA", "Land Raider Redeemer"), sm: add(w, "playerA", "Intercessor Squad", { count: 5, leader: "Captain with Relic Shield" }), boyz: add(w, "playerB", "Boyz") }; put(w, ids.sm, ids.lr); if (extra) extra(w, ids); return ids; });
+
+test("Preparar: põe-se dentro do Land Raider; Jump Pack não entra, Eradicators ocupam 2, e não passa dos lugares", () => {
+  const win = loadApp({ page: "mesa.html" });
+  const lr = add(win, "playerA", "Land Raider Redeemer"), sm = add(win, "playerA", "Intercessor Squad", { count: 10 }), er = add(win, "playerA", "Eradicator Squad with Heavy Bolters"), v = add(win, "playerA", "Vanguard Veteran Squad with Jump Packs"), el = add(win, "playerA", "Eliminator Squad");
+  win.render();
+  const rides = id => win.eval("ridesFor(findRealUnit(" + id + ")).length");
+  assertEqual(rides(v), 0, "Jump Pack"); assertEqual(rides(er), 1); assertEqual(rides(lr), 0);
+  click(win, /^Pôr dentro do Land Raider/); // Intercessors: 10
+  assertEqual(mesa(win).inside[sm], String(lr)); assert(/Leva 10 de 14 lugares/.test(text(win)));
+  assertEqual(rides(er), 0, "3 Eradicators são 6 lugares e só há 4"); assertEqual(rides(el), 1);
+  click(win, /^Dentro do Land Raider/); assertEqual(mesa(win).inside[sm], undefined);
+});
+
+test("Dentro do transporte não está na mesa: não é alvo, não dispara; o começo do jogo guarda quem vai lá dentro", () => {
+  const { win, ids } = lrGame();
+  assert(!onT(win, "playerA").includes(String(ids.sm))); assertEqual(win.eval("riders(findRealUnit(" + ids.lr + ")).length"), 1);
+  assert(/Dentro do Land Raider/.test(text(win)));
+  goto(win, "shoot"); assert(!/Intercessor/.test(main(win).textContent), "não aparece para disparar");
+});
+
+test("Assault Ramp: o Land Raider move, eles saem e podem fazer charge mas já não movem", () => {
+  const { win, ids } = lrGame();
+  goto(win, "move"); tap(win, /Land Raider/); tap(win, /^Move 12/);
+  tap(win, /Intercessor/); assert(/Assault Ramp/.test(main(win).textContent)); tap(win, /^Sai agora$/);
+  assert(onT(win, "playerA").includes(String(ids.sm))); assertEqual(nc(win, ids.sm), null);
+  assert(win.eval("!!moveOf(findRealUnit(" + ids.sm + "))"), "já está marcada");
+  assertEqual(win.eval("ridesFor(findRealUnit(" + ids.sm + ")).length"), 1);
+  tap(win, /Intercessor/); assert(!/Move e entra/.test(main(win).textContent), "não volta a entrar no mesmo turno");
+});
+
+test("Sair antes de o transporte se mexer: ainda move, e o [HEAVY] não conta como parada", () => {
+  const { win, ids } = lrGame();
+  goto(win, "move"); tap(win, /Intercessor/); tap(win, /^Sai e depois move$/); 
+  assert(onT(win, "playerA").includes(String(ids.sm))); tap(win, /^Parada$/);
+  assertEqual(nc(win, ids.sm), null);
+  assert(win.eval("outNow(findRealUnit(" + ids.sm + "))"));
+  win.eval("startAttack(findRealUnit(" + ids.sm + "), findRealUnit(" + ids.boyz + "), weaponsForPhase(findInstance(" + ids.sm + "),'shooting')[0], 'shooting', false)");
+  assertEqual(win.__state.cycle.heavyStationary, false);
+});
+
+test("Se o transporte avança, ninguém sai; quem entra neste turno só sai no próximo", () => {
+  const { win, ids } = lrGame((w, i) => { i.el = add(w, "playerA", "Eliminator Squad"); });
+  goto(win, "move"); tap(win, /Eliminator/); tap(win, /^Move e entra no Land Raider/);
+  assertEqual(mesa(win).inside[ids.el], String(ids.lr));
+  tap(win, /Eliminator/); assert(/só pode sair no próximo/.test(main(win).textContent)); tap(win, /^Outra unidade$/);
+  tap(win, /^.*Land Raider/); tap(win, /^Avança/); tap(win, /^3$/);
+  tap(win, /Intercessor/); assert(/ninguém pode sair/.test(main(win).textContent)); assert(![...main(win).querySelectorAll("button")].some(b => /^Sai/.test(b.textContent)));
+  goto(win, "turn-end"); next(win); goto(win, "turn-end"); next(win); goto(win, "move");
+  tap(win, /Eliminator/); tap(win, /^Sai e depois move$/); assert(onT(win, "playerA").includes(String(ids.el)));
+});
+
+test("Transporte destruído: saída de emergência com dados, battle-shocked e sem charge", () => {
+  const { win, ids } = lrGame();
+  goto(win, "shoot"); f(win, ids.lr).groups[0].liveCount = 0; win.render();
+  assert(/Saída de emergência/.test(text(win)) && /Lança 6 dados/.test(text(win)), "5 Intercessors e o Captain");
+  assertEqual(f(win, ids.sm).battleshocked, true); tap(win, /^2$/);
+  assertEqual(f(win, ids.sm).groups.reduce((s, g) => s + g.liveCount, 0), 5, "2 mortal wounds matam 1 Intercessor");
+  assert(!/Battle-shock$/.test(main(win).querySelector("h1").textContent)); assertEqual(nc(win, ids.sm), "Saiu do transporte");
+  assert(onT(win, "playerA").includes(String(ids.sm)));
+});
+
+test("Na reserva, quem vai lá dentro entra com ele; se o transporte se perde na ronda 3, perdem-se todos", () => {
+  const { win, ids } = lrGame((w, i) => { mesa(w).reserves[i.lr] = true; });
+  goto(win, "turn-end"); next(win); goto(win, "turn-end"); next(win);
+  goto(win, "reserves"); tap(win, /Land Raider/); assert(/já se mexeu/.test(main(win).textContent)); tap(win, /^Sai agora$/);
+  assertEqual(nc(win, ids.sm), "Saiu do transporte");
+  const g = lrGame((w, i) => { mesa(w).reserves[i.lr] = true; add(w, "playerA", "Eliminator Squad"); });
+  for (let i = 0; i < 6; i++) { goto(g.win, "turn-end"); next(g.win); }
+  assertEqual(f(g.win, g.ids.sm).groups.reduce((s, x) => s + x.liveCount, 0), 0); assert(!/Saída de emergência/.test(text(g.win)));
+});
+
+test("Trukk: Firing Deck deixa disparar de dentro, e sair depois de ele mover tira o charge", () => {
+  const { win, ids } = game(w => { const i = { tr: add(w, "playerA", "Trukk"), boyz: add(w, "playerA", "Boyz", { count: 10 }), g: add(w, "playerA", "Gretchin", { count: 10 }), sm: add(w, "playerB", "Intercessor Squad") }; put(w, i.boyz, i.tr); return i; });
+  assertEqual(win.eval("seats(findRealUnit(" + ids.g + "),{double:[]})"), 5, "2 Gretchin ocupam 1 lugar"); assertEqual(win.eval("ridesFor(findRealUnit(" + ids.g + ")).length"), 0, "10 + 5 passa de 12");
+  goto(win, "shoot"); assert(/Firing Deck/.test(main(win).textContent)); tap(win, /^Boyz/); assert(/Com que arma/.test(main(win).textContent)); assert(!/Faz uma ação/.test(main(win).textContent));
+  tap(win, /^Outra unidade$/); goto(win, "turn-end"); next(win); goto(win, "move-react"); assert(/Pilin' Out/.test(text(win))); 
+  goto(win, "turn-end"); next(win); goto(win, "move"); tap(win, /^Trukk/); tap(win, /^Move 12/); tap(win, /^Boyz/); tap(win, /^Sai agora$/);
+  assertEqual(nc(win, ids.boyz), "Saiu do transporte");
+});
+
 run();
