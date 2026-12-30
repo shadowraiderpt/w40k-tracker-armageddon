@@ -697,4 +697,11 @@ test("Overwatch com o Land Raider: usa todas as armas, mas sempre contra o mesmo
   assertEqual(foes(), String(ids.boyz)); assertEqual(win.eval("availModels(findRealUnit(" + ids.lr + "), weaponsForPhase(findInstance(" + ids.lr + "),'shooting')[0])"), 1, "as outras armas continuam");
 });
 
+test("[TORRENT] acerta sempre: a app não pergunta quantos acertam e passa logo a ferir", () => {
+  const { win } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz", { count: 10 }) }));
+  goto(win, "shoot"); tap(win, /^Land Raider/); tap(win, /^Flamestorm cannon - esquerdo/);
+  for (let i = 0; i < 6 && win.__state.cycle.step < 2; i++) { const no = [...main(win).querySelectorAll(".yn button")].find(b => b.textContent === "Não" && !b.className); if (no) no.click(); else tap(win, /^Atacar$/); }
+  assertEqual(win.__state.cycle.step + "/" + win.__state.cycle.hits, "2/8"); const t = main(win).textContent; assert(/Quantos feriram/.test(t) && /os 8 ataques acertam todos/.test(t), t.slice(0, 400));
+});
+
 run();

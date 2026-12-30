@@ -3663,6 +3663,10 @@ function renderAttackCycle(phaseKey) {
       ? (weapon.A * modelsAttacking) + attacksBonus
       : c.attacksRolled + attacksBonus;
     const attacksBonusSuffix = attacksBonus ? " · +" + attacksBonus + " attacks (" + attacksBonusLabel(weapon, c, modelsAttacking) + ")" : "";
+    if (isTorrent && window.TORRENT_AUTO) { // acerta sempre: não há nada para perguntar
+      c.hits = effectiveAttacksMax; c.step = 2;
+      return renderAttackCycle(phaseKey);
+    }
     if (isTorrent) {
       wrap.appendChild(renderNumberStep({
         title: "Quantos hits (TORRENT — acerta sempre)?",
@@ -3750,6 +3754,7 @@ function renderAttackCycle(phaseKey) {
 
     const antiSuffix = antiApplies ? " · ANTI-" + antiInfo.targetKeyword + " " + antiInfo.threshold + "+ aplicado (alvo tem a keyword " + antiInfo.targetKeyword + ")" : "";
     const woundBonusChips = [];
+    if (isTorrent && window.TORRENT_AUTO) woundBonusChips.push("TORRENT: os " + c.hits + " ataques acertam todos, sem lançar dados" + (attacksBonus ? " (" + (c.hits - attacksBonus) + " da arma e +" + attacksBonus + " de " + attacksBonusLabel(weapon, c, modelsAttacking) + ")" : ""));
     if (sustainedX && c.sustainedHits) woundBonusChips.push("SUSTAINED HITS: +" + (c.sustainedHits * sustainedX) + " hits automáticos");
     if (antiApplies) woundBonusChips.push("ANTI-" + antiInfo.targetKeyword + " " + antiInfo.threshold + "+ aplicado");
     if (lethalCrits) woundBonusChips.push("LETHAL HITS: " + lethalCrits + " wound(s) automático(s)");

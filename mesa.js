@@ -14,6 +14,7 @@ function freshMesa() {
     level: 1, cards: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
   };
 }
+window.TORRENT_AUTO = true; // [TORRENT] acerta sempre: passa logo a ferir
 const ui = { confirm: null, over: null, dieMode: false };
 const OTHER = { playerA: "playerB", playerB: "playerA" };
 const FAC_COLOR = { "Space Marines": "#8a1518", "Orks": "#4a5522", "Tyranids": "#5e3a87" };
@@ -704,6 +705,7 @@ function startAttack(u, t, w, phaseKey, cover) {
   const o = state.cycle, c = state.cycle = emptyCycle(), mv = moveOf(u);
   ["attackerId", "weaponIdx", "targetId", "rapidFireHalfRange", "meltaHalfRange", "within12", "blastCleaveModels", "abilityAttacksAdjust"].forEach(k => { c[k] = o[k]; });
   c.step = 1; c.snap = !!M().snap;
+  if (availModels(u, w) === 1) c.modelsAttacking = 1; // só há um com esta arma: não se pergunta
   const orders = allocOrders(t);
   c.allocOrder = orders.length === 1 ? orders[0] : null;
   if (phaseKey === "shooting") {
