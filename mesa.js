@@ -9,7 +9,7 @@ function freshMesa() {
   return {
     started: false, step: "cmd-start", entered: {}, notes: [], queue: [], sel: null,
     moves: {}, charges: {}, actions: {}, tested: {}, pairs: [], inside: {}, boarded: {}, out: {}, reserves: {}, deep: {}, warlord: {},
-    uses: {}, strat: {}, stratUnits: {}, bravery: {}, doctrine: { playerA: { used: [], active: null }, playerB: { used: [], active: null } },
+    uses: {}, sizes: {}, strat: {}, stratUnits: {}, bravery: {}, doctrine: { playerA: { used: [], active: null }, playerB: { used: [], active: null } },
     shadow: {}, healed: {}, psy: {}, daily: {}, epic: {}, fight: null, snap: null,
     level: 1, cards: { playerA: [], playerB: [] }, scored: {}, swapped: {}, hold: null,
   };
@@ -676,7 +676,7 @@ renderPicker = (instances, phaseKey) => {
   const askWrath = !!wrath && !halfOpen && within12(w, Object.assign({}, c, { within12: null })) === null;
   if (askWrath) q.appendChild(yesNo(wrath + ": o alvo está a 12\" ou menos?", c.within12, v => { c.within12 = v; }));
   if (wrath && within12(w, c) === true) q.appendChild(h("p", "gold", wrath + ": tem [DEVASTATING WOUNDS]. Cada 6 ao ferir passa sem save."));
-  if (keywordValue(w, "BLAST") !== null || keywordValue(w, "CLEAVE") !== null) c.blastCleaveModels = totalLive(t);
+  if (keywordValue(w, "BLAST") !== null || keywordValue(w, "CLEAVE") !== null) c.blastCleaveModels = sizeAtStart(u, t);
   let cover = false;
   if (phaseKey === "shooting" && !M().snap && !hasKeyword(w, "TORRENT")) {
     cover = covered(t, w);
@@ -700,6 +700,12 @@ function allocOrders(t) {
   perm(live, []);
   const dead = t.groups.filter(g => g.liveCount <= 0).map(g => g.key);
   return out.map(o => o.concat(dead));
+}
+// [BLAST] e [CLEAVE] contam os modelos que o alvo tinha quando a unidade escolheu os alvos (24.05), não os que sobram depois da 1.ª arma.
+function sizeAtStart(u, t) {
+  const k = phaseInstanceKey() + "-" + u.id;
+  if (!usesOf(u.id).length || !M().sizes[k]) { M().sizes[k] = {}; onTable(OTHER[ownerOf(u)]).forEach(e => { M().sizes[k][e.id] = totalLive(e); }); }
+  return M().sizes[k][t.id] || totalLive(t);
 }
 function startAttack(u, t, w, phaseKey, cover) {
   const o = state.cycle, c = state.cycle = emptyCycle(), mv = moveOf(u);

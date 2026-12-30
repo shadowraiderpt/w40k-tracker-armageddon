@@ -704,4 +704,14 @@ test("[TORRENT] acerta sempre: a app não pergunta quantos acertam e passa logo 
   assertEqual(win.__state.cycle.step + "/" + win.__state.cycle.hits, "2/8"); const t = main(win).textContent; assert(/Quantos feriram/.test(t) && /os 8 ataques acertam todos/.test(t), t.slice(0, 400));
 });
 
+test("[BLAST]: a segunda arma conta os modelos do início, não os que sobraram; no turno seguinte conta de novo", () => {
+  const { win, ids } = game(w => ({ lr: add(w, "playerA", "Land Raider Redeemer"), boyz: add(w, "playerB", "Boyz", { count: 10 }) }));
+  goto(win, "shoot"); const atk = re => { win.__state.cycle = win.emptyCycle(); win.__state.cycle.attackerId = String(ids.lr); win.render(); tap(win, re); for (let i = 0; i < 6 && win.__state.cycle.step < 2; i++) { const no = [...main(win).querySelectorAll(".yn button")].find(b => b.textContent === "Não" && !b.className); if (no) no.click(); else tap(win, /^Atacar$/); } return win.__state.cycle.hits; };
+  const uni = () => win.eval("findRealUnit(" + ids.boyz + ")");
+  assertEqual(atk(/^Flamestorm cannon - esquerdo/), 8);
+  win.eval("markWeaponUsed(" + ids.lr + ", weaponsForPhase(findInstance(" + ids.lr + "),'shooting')[0])"); uni().groups.forEach(g => { g.liveCount = Math.min(g.liveCount, 4); });
+  assertEqual(atk(/^Flamestorm cannon - direito/), 8, "ainda conta os 10 do início");
+  win.eval("M().uses = {}"); assertEqual(atk(/^Flamestorm cannon - direito/), 6, "ativação nova com 5 vivos");
+});
+
 run();
