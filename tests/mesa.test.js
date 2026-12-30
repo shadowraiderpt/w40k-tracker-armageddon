@@ -688,4 +688,13 @@ test("Overwatch: o 6 é um critical hit, por isso LETHAL HITS dos Orks e SUSTAIN
   c = see("Eradicator Squad with Heavy Bolters", 3, "Boyz", "Heavy bolter"); assertEqual(c.sustainedHits, 2);
 });
 
+test("Overwatch com o Land Raider: usa todas as armas, mas sempre contra o mesmo alvo", () => {
+  const { win, ids } = game(w => ({ boyz: add(w, "playerA", "Boyz"), g: add(w, "playerA", "Gretchin", { count: 10 }), lr: add(w, "playerB", "Land Raider Redeemer") }));
+  goto(win, "move-react"); tap(win, /^Usar$/); tap(win, /^Land Raider/); assertEqual(mesa(win).snap.id, String(ids.lr));
+  const foes = () => win.eval("targetsFor(findRealUnit(" + ids.lr + "), weaponsForPhase(findInstance(" + ids.lr + "),'shooting')[2], 'shooting').map(t => String(t.id)).join()");
+  assertEqual(foes(), ids.boyz + "," + ids.g);
+  win.eval("state.cycle.targetId = '" + ids.boyz + "'; state.cycle.modelsAttacking = 1; markWeaponUsed(" + ids.lr + ", weaponsForPhase(findInstance(" + ids.lr + "),'shooting')[2])");
+  assertEqual(foes(), String(ids.boyz)); assertEqual(win.eval("availModels(findRealUnit(" + ids.lr + "), weaponsForPhase(findInstance(" + ids.lr + "),'shooting')[0])"), 1, "as outras armas continuam");
+});
+
 run();

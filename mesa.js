@@ -508,6 +508,7 @@ markWeaponUsed = (id, w) => {
   const k = phaseInstanceKey() + "-" + id, u = findInstance(id), c = state.cycle;
   (M().uses[k] = M().uses[k] || []).push(useRecord(u, w, c.modelsAttacking));
   if (hasKeyword(w, "ONE SHOT")) M().daily["shot" + id + weaponIdentity(w)] = true;
+  if (M().snap && c.targetId) M().snap.target = String(c.targetId);
   if (state.game.phase === "fight" && M().fight && c.targetId) M().fight.hitBy[c.targetId] = String(id);
 };
 const _markActed = markUnitActedThisPhase;
@@ -565,6 +566,7 @@ const covered = (t, w) => {
 };
 function targetsFor(u, w, phaseKey) {
   const foes = onTable(OTHER[ownerOf(u)]);
+  if (M().snap && M().snap.target) return foes.filter(t => String(t.id) === M().snap.target); // 15.09: um só alvo para todas as armas
   const mine = enemiesOf(u);
   if (phaseKey === "fight") return mine.length ? mine : foes;
   return mine.length && !weaponSourceIsMV(w) ? mine : foes;
@@ -776,7 +778,7 @@ function dress(wrap, phaseKey) {
     const banner = reset.parentElement, notes = [...banner.children].filter(x => x.tagName === "DIV").map(x => x.textContent);
     const a = real(c.attackerId), t = real(c.targetId), w = weaponsForPhase(findInstance(a.id), phaseKey)[c.weaponIdx];
     const head = stack(h("div", "vs", null, [h("span", "", uname(a)), h("span", "sec", (w ? w.name : "") + " contra"), h("span", "", uname(t))]));
-    if (c.snap) head.appendChild(h("div", "notice", "Overwatch: só acerta com 6 natural, até 24\" e a um alvo visível. Sem rerolls nos hits. Cada 6 conta como critical hit."));
+    if (c.snap) head.appendChild(h("div", "notice", "Overwatch: só acerta com 6 natural, até 24\" e a um alvo visível. Sem rerolls nos hits. Cada 6 conta como critical hit. Todas as armas disparam ao mesmo alvo."));
     if (notes.length) head.appendChild(h("details", "", null, [h("summary", "", "Regras desta arma"), ...notes.map(n => h("p", "sec", n))]));
     banner.replaceWith(head);
   }
