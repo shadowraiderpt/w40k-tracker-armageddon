@@ -324,11 +324,11 @@ test("Wartrakks disparam as duas armas; a Land Speeder só uma das duas do meio"
 
 test("Preparar o jogo: cada unidade diz quantas miniaturas tem, com o líder à parte", () => {
   const win = loadApp({ page: "mesa.html" });
-  const a = win.eval("EXERCITOS").find(x => x.size === "Rápido" && x.faction === "Tyranids");
+  const a = win.eval("EXERCITOS").find(x => x.size === "Pequeno" && x.faction === "Tyranids");
   win.loadArmy(a, "playerA"); win.render(); const t = text(win);
-  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "10 miniaturas", "3 miniaturas", "5 miniaturas"].forEach(x => assert(t.includes(x), x));
-  assert(/(^|\D)1 miniatura(?!s)/.test(t), "Psychophage");
-  win.loadArmy(win.eval("EXERCITOS").find(x => x.size === "Rápido" && x.faction === "Orks"), "playerA"); win.render();
+  ["12 miniaturas: 11 Neurogaunts e 1 Neurotyrant", "11 miniaturas: 10 Gargoyles e 1 Winged Tyranid Prime", "10 miniaturas", "3 miniaturas"].forEach(x => assert(t.includes(x), x));
+  assert(/(^|\D)1 miniatura(?!s)/.test(t), "Screamer-Killer");
+  win.loadArmy(win.eval("EXERCITOS").find(x => x.size === "Pequeno" && x.faction === "Orks"), "playerA"); win.render();
   assert(text(win).includes("12 miniaturas: 9 Boyz, 1 Boss Nob, 1 Warboss e 1 Painboy"), "o Nob conta à parte");
 });
 
@@ -388,16 +388,16 @@ test("Exércitos prontos: cabem nas miniaturas que há, têm Warlord com CP e po
     assert(win.findDatasheet(win.__library, a.units[0][2]).warlordCp, "Warlord com CP"); assertEqual(mesa(win).warlord.playerA, String(p.units[0].id));
     assertEqual(win.playerTotalPoints(p), win.eval("armyPoints(EXERCITOS[" + i + "])")); (pts[a.size] = pts[a.size] || []).push(win.playerTotalPoints(p));
   });
-  assertEqual(JSON.stringify(pts), JSON.stringify({ "Rápido": [490, 490, 490], "Médio": [640, 645, 640] }));
+  assertEqual(JSON.stringify(pts), JSON.stringify({ "Pequeno": [610, 605, 595], "Médio": [790, 780, 790], "Grande": [1015, 1010, 995] }));
 });
 
 test("Exército pronto: escolhe-se nos botões, substitui o que lá estava e não deixa repetir as mesmas miniaturas", () => {
   const win = loadApp({ page: "mesa.html" }); add(win, "playerA", "Boyz"); win.render();
   const open = i => { [...win.document.querySelectorAll("button")].filter(b => b.textContent === "Exército pronto")[i].click(); };
   const choose = () => [...win.document.querySelectorAll(".over button")].filter(b => b.textContent === "Escolher");
-  open(0); choose()[0].click(); assertEqual(win.__state.setup.playerA.units.length, 4); assert(win.__state.setup.playerA.units.every(x => x.faction === "Space Marines"));
-  open(1); assertEqual(choose().map(b => +b.disabled).join(""), "100100"); choose()[1].click();
-  assertEqual(win.__state.setup.playerB.units.length, 4); click(win, /^Começa/); assert(mesa(win).started);
+  open(0); choose()[0].click(); assertEqual(win.__state.setup.playerA.units.length, 5); assert(win.__state.setup.playerA.units.every(x => x.faction === "Space Marines"));
+  open(1); assertEqual(choose().map(b => +b.disabled).join(""), "100100100"); choose()[1].click();
+  assertEqual(win.__state.setup.playerB.units.length, 6); click(win, /^Começa/); assert(mesa(win).started);
 });
 
 test("Ajuda: todos os passos têm texto e o ? abre o do passo certo", () => {
@@ -579,6 +579,15 @@ test("Trukk: Firing Deck deixa disparar de dentro, e sair depois de ele mover ti
   tap(win, /^Outra unidade$/); goto(win, "turn-end"); next(win); goto(win, "move-react"); assert(/Pilin' Out/.test(text(win))); 
   goto(win, "turn-end"); next(win); goto(win, "move"); tap(win, /^Trukk/); tap(win, /^Move 12/); tap(win, /^Boyz/); tap(win, /^Sai agora$/);
   assertEqual(nc(win, ids.boyz), "Saiu do transporte");
+});
+
+test("Exércitos prontos dos Orks: o Trukk não começa vazio, leva os Boyz do Warboss", () => {
+  const win = loadApp({ page: "mesa.html" });
+  ["Pequeno", "Médio", "Grande"].forEach(z => {
+    win.eval("loadArmy(EXERCITOS.find(a => a.size === '" + z + "' && a.faction === 'Orks'),'playerA')"); win.render();
+    const us = win.__state.setup.playerA.units, tr = us.find(x => x.datasheetNames[0] === "Trukk");
+    assertEqual(JSON.stringify(mesa(win).inside), JSON.stringify({ [us[0].id]: String(tr.id) }), z); assert(/Leva 12 de 12 lugares/.test(text(win)));
+  });
 });
 
 run();

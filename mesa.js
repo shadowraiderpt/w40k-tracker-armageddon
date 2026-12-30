@@ -1120,6 +1120,8 @@ function loadArmy(a, pk) {
   state.setup[pk].units = [];
   const ds = n => n ? findDatasheet(library, n) : null;
   a.units.forEach(([n, count, leader, support]) => addUnitToPlayer(pk, ds(n), { leaderDs: ds(leader), supportDs: ds(support), count: squadSizing(ds(n)).adjustable ? count : null }));
+  // Um Dedicated Transport não pode começar vazio: leva a primeira unidade que lá caiba.
+  unitsOf(pk).filter(t => targetHasUnitKeyword(t, "DEDICATED TRANSPORT")).forEach(t => { const u = unitsOf(pk).find(x => ridesFor(x).includes(t)); if (u) board(u, t); });
   M().warlord[pk] = String(unitsOf(pk)[0].id);
   ui.over = null;
 }
@@ -1135,7 +1137,7 @@ const OVERLAYS = {
     const pk = ui.over.pk;
     return [row(h("h1", "", "Exército pronto para " + pname(pk)), closeBtn()),
       h("p", "sec", (unitsOf(pk).length ? "Troca o que lá está agora. " : "") + "Joguem os dois com o mesmo tamanho. Depois ainda podes juntar ou tirar unidades."),
-      ...["Rápido", "Médio"].map(size => stack(h("h2", "", size), ...EXERCITOS.filter(a => a.size === size).map(a => {
+      ...["Pequeno", "Médio", "Grande"].map(size => stack(h("h2", "", size), ...EXERCITOS.filter(a => a.size === size).map(a => {
         const miss = armyMissing(a, pk);
         return panel(row(h("h3", "", a.faction), h("span", "gold", armyPoints(a) + " pontos"), btn("Escolher", "gold-b", () => loadArmy(a, pk), miss.length)),
           h("p", "", a.text), h("p", "sec", a.units.map(([n, c, l, sp]) => (c > 1 ? c + " " : "") + short(n) + (l || sp ? " com " + [l, sp].filter(Boolean).map(short).join(" e ") : "")).join(", ") + "."),
